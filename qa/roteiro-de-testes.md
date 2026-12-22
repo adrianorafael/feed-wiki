@@ -47,7 +47,7 @@ Para quem não participou do desenvolvimento. Não conserte nada durante o teste
 
 ## Defeitos
 
-Achados antes da entrega por três revisões independentes: segurança, uso e requisitos. Todos os desta lista foram corrigidos. Têm teste automático, menos o link da prévia (DEF-003) e a tabela larga em 360 px (DEF-008).
+Achados antes da entrega por três revisões independentes: segurança, uso e requisitos. Todos os desta lista foram corrigidos. Têm teste automático, menos o link da prévia (DEF-003), a tabela larga em 360 px (DEF-008), o DEF-012, o DEF-013 e o DEF-015.
 
 | ID | Severidade | O que era |
 | --- | --- | --- |
@@ -65,6 +65,7 @@ Achados antes da entrega por três revisões independentes: segurança, uso e re
 | DEF-012 | Alta | A primeira correção do DEF-002 deixava quem só lê travar o servidor pela ação de gravar |
 | DEF-013 | Média | As leituras guardadas enchiam a memória |
 | DEF-014 | Alta | A thread de leitura só respondia uma vez: uma gravação grande sim, outra não, era recusada |
+| DEF-015 | Média | Restaurar muitas vezes enchia a fila de abrir, e o visitante recebia o texto cru por um minuto |
 
 Em aberto, todos baixos: colar HTML descarta imagem de outro site sem avisar; colar uma lista dentro de uma célula parte a tabela; trocar de modo zera o desfazer.
 

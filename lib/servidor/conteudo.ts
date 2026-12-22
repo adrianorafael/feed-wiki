@@ -2,28 +2,30 @@ import 'server-only';
 import { titulosDosArtigos } from '@/lib/dados/artigos';
 import type { Ator } from '@/lib/dados/conexao';
 import { TAMANHO_MAXIMO } from '@/lib/dominio/markdown/arvore';
+import { resumo } from '@/lib/seguranca/segredo';
 import { lerCom, type Lido } from './leitura';
 
 type Guardado = { lido: Promise<Lido>; tamanho: number; ate: number };
-/** A revisão não muda e o selo a identifica: a árvore pode ficar. Nada aqui depende de quem lê. */
+/** A chave é o resumo do texto: revisões iguais dividem a leitura. Nada aqui depende de quem lê. */
 const guardados = new Map<string, Guardado>();
 /** Em letras, e não em artigos: a árvore de um texto grande passa de 40 MB. */
 const MAXIMO = 1_000_000;
 let total = 0;
-const largar = (selo: string) => { const g = guardados.get(selo); if (g) { total -= g.tamanho; guardados.delete(selo); } };
+const largar = (chave: string) => { const g = guardados.get(chave); if (g) { total -= g.tamanho; guardados.delete(chave); } };
 
-export function lerRevisaoEmArvore(selo: string, corpo: string): Promise<Lido> {
-  const ja = guardados.get(selo);
-  if (ja && ja.ate > Date.now()) { guardados.delete(selo); guardados.set(selo, ja); return ja.lido; }
-  largar(selo);
+export function lerRevisaoEmArvore(corpo: string): Promise<Lido> {
+  const chave = resumo(corpo);
+  const ja = guardados.get(chave);
+  if (ja && ja.ate > Date.now()) { guardados.delete(chave); guardados.set(chave, ja); return ja.lido; }
+  largar(chave);
   const novo: Guardado = { tamanho: corpo.length + 500, ate: Infinity, lido: lerCom(corpo, 'abrir').then((l) => {
     if (typeof l !== 'string') return l;
-    // Sempre há algo para mostrar: o texto como está. Vale um minuto, porque pode ter sido só aperto do servidor.
-    novo.ate = Date.now() + 60_000;
+    // Sempre há algo para mostrar: o texto como está. Vale pouco, porque pode ter sido só aperto do servidor.
+    novo.ate = Date.now() + (l === 'ocupado' ? 3_000 : 60_000);
     return { arvore: { type: 'root', children: [{ type: 'code', value: corpo.slice(0, TAMANHO_MAXIMO) }] }, titulos: [], citados: [] };
   }) };
-  guardados.set(selo, novo); total += novo.tamanho;
-  for (const k of guardados.keys()) { if (total <= MAXIMO || k === selo) break; largar(k); }
+  guardados.set(chave, novo); total += novo.tamanho;
+  for (const k of guardados.keys()) { if (total <= MAXIMO || k === chave) break; largar(k); }
   return novo.lido;
 }
 /** Os títulos dependem de quem lê: vão ao banco a cada vez. */

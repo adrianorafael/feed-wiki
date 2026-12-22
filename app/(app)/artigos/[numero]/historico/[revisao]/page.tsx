@@ -28,7 +28,7 @@ export default async function Revisao({ params, searchParams }: Props) {
   const com = pedida && /^\d+$/.test(pedida) ? Number(pedida) : n - 1;
   const outra = com > 0 && com !== n ? await lerRevisao(s.ator, a.numero, com) : null;
   const ver = um(q.ver) === 'texto' || !outra ? 'texto' : 'mudancas';
-  const { arvore, citados } = await lerRevisaoEmArvore(r.selo, r.corpo);
+  const { arvore, citados } = await lerRevisaoEmArvore(r.corpo);
   const base = `/artigos/${a.numero}/historico/${n}`;
   return (<>
     <Migalhas itens={[[`/artigos/${a.numero}`, a.numero], [`/artigos/${a.numero}/historico`, 'Histórico']]} atual={`Revisão ${n}`} />

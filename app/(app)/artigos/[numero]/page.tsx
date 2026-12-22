@@ -18,7 +18,7 @@ export async function generateMetadata(p: Props): Promise<Metadata> { const { a 
 export default async function PaginaDoArtigo(p: Props) {
   const { a, s: { ator, eu } } = await abrir(p);
   const bastidor = a.edita || a.audita;
-  const { arvore, titulos, citados } = await lerRevisaoEmArvore(a.selo, a.corpo);
+  const { arvore, titulos, citados } = await lerRevisaoEmArvore(a.corpo);
   const [deQuem, citam, avaliacoes, vinculos, espacos] = await Promise.all([
     titulosPara(ator, citados), citamEste(ator, a.numero), eu && a.estado === 'publicado' ? lerAvaliacoes(ator, a.numero) : null, eu ? listarVinculos(ator, a.numero) : [], a.edita ? listarEspacos(ator) : [],
   ]);

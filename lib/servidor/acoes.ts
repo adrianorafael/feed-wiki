@@ -20,6 +20,7 @@ import { dentroDoLimite } from './limite';
 import { clienteDaPessoa, lerSessao } from './sessao';
 
 export type Resposta<T = object> = ({ ok: true } & T) | { ok: false; erro: string; campo?: string; conflito?: boolean };
+const MUITAS_GRAVACOES = 'Muitas gravações seguidas. Espere uns minutos e tente de novo.';
 const falha = (erro: string): { ok: false; erro: string } => ({ ok: false, erro });
 
 async function agir<S extends z.ZodType, T extends object>(nome: string, forma: S, entrada: unknown, f: (dados: z.output<S>, ator: Ator, pessoaId: string) => Promise<T | void>): Promise<Resposta<T>> {
@@ -49,14 +50,17 @@ export async function gravar(v: z.input<typeof E.Gravar>) { return agir('gravar'
   // Ler custa caro: só para quem pode gravar aqui e agora. Aos outros, o banco responde logo abaixo.
   const a = await art.lerArtigo(ator, d.numero, true);
   const pode = a?.edita && a.estado !== 'arquivado' && a.revisaoAtual === d.base;
-  if (pode && !(await dentroDoLimite(`gravar:${eu}`, 60, 600))) throw new Recusado('Muitas gravações seguidas. Seu texto continua aqui: espere uns minutos.');
+  if (pode && !(await dentroDoLimite(`gravar:${eu}`, 60, 600))) throw new Recusado(MUITAS_GRAVACOES);
   const leitura = pode ? await conferirAoGravar(eu, d.corpo) : 'cabe';
   if (leitura === 'ocupado') throw new Recusado('O servidor está ocupado com outras gravações. Seu texto continua aqui: tente de novo em instantes.');
   if (leitura === 'caro') throw new Recusado('Este texto demora demais para ser lido. Divida o artigo em dois. Se ele é curto, procure colchetes ou asteriscos sem par, repetidos muitas vezes.');
   return { revisao: await art.gravarRevisao(ator, d.numero, d.base, d) };
 }); }
 export async function publicar(v: z.input<typeof E.Publicar>) { return agir('publicar', E.Publicar, v, async (d, ator) => { await art.publicar(ator, d.numero, d.base, d.alcance, d.reverAte); }); }
-export async function restaurar(v: z.input<typeof E.Restaurar>) { return agir('restaurar', E.Restaurar, v, async (d, ator) => ({ revisao: await art.restaurar(ator, d.numero, d.base, d.revisao) })); }
+export async function restaurar(v: z.input<typeof E.Restaurar>) { return agir('restaurar', E.Restaurar, v, async (d, ator, eu) => {
+  if (!(await dentroDoLimite(`gravar:${eu}`, 60, 600))) throw new Recusado(MUITAS_GRAVACOES);
+  return { revisao: await art.restaurar(ator, d.numero, d.base, d.revisao) };
+}); }
 export async function arquivar(v: z.input<typeof E.Arquivar>) { return agir('arquivar', E.Arquivar, v, async (d, ator) => { await art.arquivar(ator, d.numero, d.arquivar); }); }
 export async function mover(v: z.input<typeof E.Mover>) { return agir('mover', E.Mover, v, async (d, ator) => { await art.mover(ator, d.numero, d.espacoId); }); }
 export async function avaliar(v: z.input<typeof E.Avaliar>) { return agir('avaliar', E.Avaliar, v, async (d, ator) => { await art.avaliar(ator, d.numero, d.ajudou, d.comentario); }); }
