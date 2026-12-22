@@ -149,7 +149,9 @@ async function escrever() {
   // O que só o editor vazio mostra. A aba se fecha sem gravar.
   const e = await abrir('rafael');
   await e.ir('/artigos/KB-0000006/editar');
-  const comMarkdown = async (t) => { await e.getByRole('button', { name: 'Markdown', exact: true }).click(); await e.getByLabel('Texto do artigo em Markdown').fill(t); await e.getByRole('button', { name: 'Visual', exact: true }).click(); };
+  // O fill do navegador custa ao quadrado com muitas linhas.
+  const por = (t) => e.getByLabel('Texto do artigo em Markdown').evaluate((c, v) => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(c, v); c.dispatchEvent(new Event('input', { bubbles: true })); }, t);
+  const comMarkdown = async (t) => { await e.getByRole('button', { name: 'Markdown', exact: true }).click(); await por(t); await e.getByRole('button', { name: 'Visual', exact: true }).click(); };
   const emMarkdown = async () => { await e.getByRole('button', { name: 'Markdown', exact: true }).click(); const v = await e.getByLabel('Texto do artigo em Markdown').inputValue(); await e.getByRole('button', { name: 'Visual', exact: true }).click(); return v; };
   await comMarkdown(''); await texto(e).click();
   await e.keyboard.type('- [ ] Ligar'); await e.keyboard.press('Enter'); await e.keyboard.type('Testar'); 
@@ -162,10 +164,19 @@ async function escrever() {
   await texto(e).locator('th').first().click(); await e.getByRole('button', { name: 'Tirar coluna' }).click();
   v = await emMarkdown(); conferir(v.includes('| b |\n| -: |') && v.includes('![Foto](https://exemplo.com/x.png)'), `tirar coluna leva o alinhamento: ${JSON.stringify(v)}`);
   await e.getByRole('button', { name: 'Markdown', exact: true }).click();
-  await e.getByLabel('Texto do artigo em Markdown').fill('a'.repeat(200_001)); await e.getByRole('button', { name: 'Visual', exact: true }).click();
+  await por('a'.repeat(200_001)); await e.getByRole('button', { name: 'Visual', exact: true }).click();
   conferir(await ve(e, /Divida em dois para voltar ao Visual/), 'texto grande demais não vai ao Visual, que o cortaria');
-  await e.getByLabel('Texto do artigo em Markdown').fill('*a_ '.repeat(49_000)); await e.getByRole('button', { name: 'Gravar', exact: true }).click();
-  await e.getByText(/demora demais para ser lido/).waitFor({ timeout: 20_000 }); conferir(true, 'texto que travaria o servidor é recusado ao gravar');
+  await por('*a_ '.repeat(49_000)); await e.getByRole('button', { name: 'Gravar', exact: true }).click();
+  await e.waitForTimeout(1_000);
+  let pior = 0;
+  for (let i = 0; i < 8; i++) { const t = Date.now(); await e.request.get('/api/saude'); pior = Math.max(pior, Date.now() - t); await e.waitForTimeout(200); }
+  conferir(pior < 700, `o site responde enquanto lê um texto feito para travar (${pior} ms)`);
+  await e.getByText(/demora demais para ser lido/).waitFor({ timeout: 25_000 }); conferir(true, 'texto que travaria o servidor é recusado ao gravar');
+  // Depois de a thread morrer, um texto grande comum grava e abre.
+  await por('## Passo\n\nAbra o **painel** e siga o [guia](/artigos/KB-0000001).\n\n- um\n- dois\n\n'.repeat(1_000)); await e.getByRole('button', { name: 'Gravar', exact: true }).click();
+  await e.getByText(/Revisão \d+ gravada/).waitFor({ timeout: 25_000 });
+  await e.ir('/artigos/KB-0000006?ver=atual'); conferir(await e.locator('.conteudo-artigo h2').count() === 1_000, 'texto grande abre formatado');
+  await e.ir('/artigos/KB-0000006/editar');
   // Barra: uma parada de Tab, e setas dentro dela.
   await comMarkdown('Texto'); await e.locator('.editor-barra select').first().focus(); await e.keyboard.press('ArrowRight');
   conferir(await e.evaluate(() => document.activeElement?.tagName === 'BUTTON' && document.querySelectorAll('.editor-barra [tabindex="0"]').length === 1), 'setas andam na barra');

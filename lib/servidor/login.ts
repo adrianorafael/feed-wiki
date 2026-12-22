@@ -52,4 +52,8 @@ export async function entrarComCodigo(brutoEmail: unknown, brutoCodigo: unknown,
  * senha ou outro login: quem criasse uma conta com o e-mail de outra pessoa
  * entraria no lugar dela. O código prova que a caixa de e-mail é de quem entra.
  */
-export const entrouPorCodigo = (amr: unknown): boolean => Array.isArray(amr) && amr.length > 0 && amr.every((x) => ['otp', 'token_refresh'].includes(typeof x === 'string' ? x : (x as { method?: string } | null)?.method ?? ''));
+export const entrouPorCodigo = (amr: unknown): boolean => Array.isArray(amr) && (() => {
+  const m = amr.map((x) => (typeof x === 'string' ? x : (x as { method?: string } | null)?.method ?? ''));
+  // Segundo fator depois do código também vale.
+  return m.includes('otp') && m.every((x) => ['otp', 'totp', 'token_refresh'].includes(x));
+})();

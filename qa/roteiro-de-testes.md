@@ -62,6 +62,8 @@ Achados antes da entrega por três revisões independentes: segurança, uso e re
 | DEF-009 | Média | Várias imagens: só a última pedia descrição. |
 | DEF-010 | Baixa | Corrida deixava artigo público em espaço que não aceita |
 | DEF-011 | Baixa | Leitor percebia que havia revisão por publicar |
+| DEF-012 | Alta | A primeira correção do DEF-002 deixava quem só lê travar o servidor pela ação de gravar |
+| DEF-013 | Média | As leituras guardadas enchiam a memória |
 
 Em aberto, todos baixos: colar HTML descarta imagem de outro site sem avisar; colar uma lista dentro de uma célula parte a tabela; trocar de modo zera o desfazer.
 

@@ -207,3 +207,5 @@ export function artigosCitados(arvore: Nodes): string[] {
   andar(arvore);
   return [...achados];
 }
+
+export function contarNos(n: Nodes): number { let t = 1; if (ehPai(n)) for (const f of n.children) t += contarNos(f); return t; }

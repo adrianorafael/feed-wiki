@@ -36,5 +36,6 @@ it('entra com o código certo; conta fora da base sai com o mesmo erro do códig
 });
 it('só vale a sessão que nasceu do código', () => {
   expect(entrouPorCodigo([{ method: 'otp', timestamp: 1 }])).toBe(true);
-  for (const x of [undefined, [], [{ method: 'password', timestamp: 1 }], [{ method: 'otp' }, { method: 'password' }], [null], 'otp']) expect(entrouPorCodigo(x)).toBe(false);
+  expect(entrouPorCodigo([{ method: 'otp' }, { method: 'totp' }])).toBe(true);
+  for (const x of [undefined, [], [{ method: 'totp' }], [{ method: 'password', timestamp: 1 }], [{ method: 'otp' }, { method: 'password' }], [null], 'otp']) expect(entrouPorCodigo(x)).toBe(false);
 });
