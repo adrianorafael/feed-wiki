@@ -64,6 +64,7 @@ Achados antes da entrega por três revisões independentes: segurança, uso e re
 | DEF-011 | Baixa | Leitor percebia que havia revisão por publicar |
 | DEF-012 | Alta | A primeira correção do DEF-002 deixava quem só lê travar o servidor pela ação de gravar |
 | DEF-013 | Média | As leituras guardadas enchiam a memória |
+| DEF-014 | Alta | A thread de leitura só respondia uma vez: uma gravação grande sim, outra não, era recusada |
 
 Em aberto, todos baixos: colar HTML descarta imagem de outro site sem avisar; colar uma lista dentro de uma célula parte a tabela; trocar de modo zera o desfazer.
 

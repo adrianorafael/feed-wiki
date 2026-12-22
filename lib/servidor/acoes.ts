@@ -15,7 +15,7 @@ import { MODELOS } from '@/lib/dominio/modelos';
 import { env } from '@/lib/env';
 import { codigoDoErro, registro } from '@/lib/registro';
 import { resumo, tokenNovo } from '@/lib/seguranca/segredo';
-import { lerCom } from './leitura';
+import { conferirAoGravar } from './leitura';
 import { dentroDoLimite } from './limite';
 import { clienteDaPessoa, lerSessao } from './sessao';
 
@@ -50,7 +50,9 @@ export async function gravar(v: z.input<typeof E.Gravar>) { return agir('gravar'
   const a = await art.lerArtigo(ator, d.numero, true);
   const pode = a?.edita && a.estado !== 'arquivado' && a.revisaoAtual === d.base;
   if (pode && !(await dentroDoLimite(`gravar:${eu}`, 60, 600))) throw new Recusado('Muitas gravações seguidas. Seu texto continua aqui: espere uns minutos.');
-  if (pode && !(await lerCom(d.corpo, 'gravar'))) throw new Recusado('Este texto demora demais para ser lido. Divida o artigo em dois. Se ele é curto, procure colchetes ou asteriscos sem par, repetidos muitas vezes.');
+  const leitura = pode ? await conferirAoGravar(eu, d.corpo) : 'cabe';
+  if (leitura === 'ocupado') throw new Recusado('O servidor está ocupado com outras gravações. Seu texto continua aqui: tente de novo em instantes.');
+  if (leitura === 'caro') throw new Recusado('Este texto demora demais para ser lido. Divida o artigo em dois. Se ele é curto, procure colchetes ou asteriscos sem par, repetidos muitas vezes.');
   return { revisao: await art.gravarRevisao(ator, d.numero, d.base, d) };
 }); }
 export async function publicar(v: z.input<typeof E.Publicar>) { return agir('publicar', E.Publicar, v, async (d, ator) => { await art.publicar(ator, d.numero, d.base, d.alcance, d.reverAte); }); }

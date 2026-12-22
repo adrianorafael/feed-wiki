@@ -1,5 +1,6 @@
-/** Corre numa thread própria: um texto feito para travar só trava a si mesmo. */
+/** Corre numa thread própria, uma por leitura: um texto feito para travar só trava a si mesmo. */
 import { parentPort } from 'node:worker_threads';
 import { lerTudo } from './ler';
 
-parentPort?.on('message', (corpo: string) => parentPort!.postMessage(lerTudo(corpo)));
+// O `workerData` é do Turbopack: o texto vem por mensagem.
+parentPort?.once('message', (corpo: string) => parentPort!.postMessage(lerTudo(corpo)));

@@ -172,10 +172,17 @@ async function escrever() {
   for (let i = 0; i < 8; i++) { const t = Date.now(); await e.request.get('/api/saude'); pior = Math.max(pior, Date.now() - t); await e.waitForTimeout(200); }
   conferir(pior < 700, `o site responde enquanto lê um texto feito para travar (${pior} ms)`);
   await e.getByText(/demora demais para ser lido/).waitFor({ timeout: 25_000 }); conferir(true, 'texto que travaria o servidor é recusado ao gravar');
-  // Depois de a thread morrer, um texto grande comum grava e abre.
+  // Depois de a thread morrer, textos grandes comuns gravam em seguida, e abrem.
+  for (const n of [90, 100, 110]) {
+    const t = Date.now(); await por('Abra o **painel** e siga o [guia](/artigos/KB-0000001).\n\n'.repeat(n));
+    const antes = await e.getByRole('status').first().innerText();
+    await e.getByRole('button', { name: 'Gravar', exact: true }).click(); await e.getByText(/Revisão \d+ gravada/).first().waitFor({ timeout: 25_000 });
+    conferir(Date.now() - t < 5_000 && antes === 'Mudanças por gravar', `gravação seguida de ${n} blocos em ${Date.now() - t} ms`);
+  }
   await por('## Passo\n\nAbra o **painel** e siga o [guia](/artigos/KB-0000001).\n\n- um\n- dois\n\n'.repeat(1_000)); await e.getByRole('button', { name: 'Gravar', exact: true }).click();
-  await e.getByText(/Revisão \d+ gravada/).waitFor({ timeout: 25_000 });
+  await e.getByText(/Revisão \d+ gravada/).first().waitFor({ timeout: 25_000 });
   await e.ir('/artigos/KB-0000006?ver=atual'); conferir(await e.locator('.conteudo-artigo h2').count() === 1_000, 'texto grande abre formatado');
+  for (const r of [3, 4, 5]) { const t = Date.now(); await e.ir(`/artigos/KB-0000006/historico/${r}?ver=texto`); conferir(await e.locator('.conteudo-artigo strong').count() >= 90 && Date.now() - t < 5_000, `revisão ${r} grande abre formatada em ${Date.now() - t} ms`); }
   await e.ir('/artigos/KB-0000006/editar');
   // Barra: uma parada de Tab, e setas dentro dela.
   await comMarkdown('Texto'); await e.locator('.editor-barra select').first().focus(); await e.keyboard.press('ArrowRight');

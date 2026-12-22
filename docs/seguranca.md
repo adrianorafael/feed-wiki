@@ -36,6 +36,7 @@ O registro do servidor leva o código do erro. Nunca e-mail, token nem texto de 
 
 - Quem edita publica sem aprovação de outra pessoa.
 - O cookie de sessão não é `HttpOnly`, por projeto do `@supabase/ssr`. A CSP é a barreira contra script.
-- Um editor mal-intencionado ainda ocupa a fila de gravação por até 10 s a cada texto feito para travar, 60 vezes a cada 10 minutos. As outras gravações de texto grande esperam; a leitura do site, não.
+- Editor mal-intencionado ainda ocupa uma das duas vagas de gravação por até 10 s a cada texto feito para travar. Dois juntos fazem as outras gravações de texto grande esperar. A leitura do site, não.
+- Quem abre muitos artigos enormes ao mesmo tempo atrasa a primeira abertura de outros artigos grandes. Os já lidos e os de até 4 mil letras não esperam.
 - Sem proxy na frente, quem chama inventa o `X-Forwarded-For` e escapa do limite por IP. Na instalação própria, ponha um proxy que o reescreva.
 - Um dono do banco pode refazer a corrente de selos. O CSV guardado fora denuncia.

@@ -17,7 +17,7 @@ export function lerRevisaoEmArvore(selo: string, corpo: string): Promise<Lido> {
   if (ja && ja.ate > Date.now()) { guardados.delete(selo); guardados.set(selo, ja); return ja.lido; }
   largar(selo);
   const novo: Guardado = { tamanho: corpo.length + 500, ate: Infinity, lido: lerCom(corpo, 'abrir').then((l) => {
-    if (l) return l;
+    if (typeof l !== 'string') return l;
     // Sempre há algo para mostrar: o texto como está. Vale um minuto, porque pode ter sido só aperto do servidor.
     novo.ate = Date.now() + 60_000;
     return { arvore: { type: 'root', children: [{ type: 'code', value: corpo.slice(0, TAMANHO_MAXIMO) }] }, titulos: [], citados: [] };
