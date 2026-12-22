@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { entrarComCodigo, MUITAS, pedirCodigo, type DepsDoLogin } from '@/lib/servidor/login';
+import { entrarComCodigo, entrouPorCodigo, MUITAS, pedirCodigo, type DepsDoLogin } from '@/lib/servidor/login';
 
 function montar(cabe: (k: string) => boolean = () => true) {
   const visto = { enviados: [] as string[], chaves: [] as string[], desfeito: 0, fila: [] as (() => Promise<void>)[] };
@@ -33,4 +33,8 @@ it('entra com o código certo; conta fora da base sai com o mesmo erro do códig
   const deFora = await entrarComCodigo('fora@exemplo.com.br', '123456', d);
   expect(errado?.erro).toBe(deFora?.erro); expect(visto.desfeito).toBe(1);
   expect((await entrarComCodigo('ana@exemplo.com.br', 'abc', d))?.passo).toBe('codigo');
+});
+it('só vale a sessão que nasceu do código', () => {
+  expect(entrouPorCodigo([{ method: 'otp', timestamp: 1 }])).toBe(true);
+  for (const x of [undefined, [], [{ method: 'password', timestamp: 1 }], [{ method: 'otp' }, { method: 'password' }], [null], 'otp']) expect(entrouPorCodigo(x)).toBe(false);
 });

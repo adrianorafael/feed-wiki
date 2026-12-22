@@ -10,10 +10,12 @@ import type { Ator } from '@/lib/dados/conexao';
 import { Conflito, paraAPessoa, Recusado } from '@/lib/dados/erros';
 import { COOKIE_DA_DEMONSTRACAO, PESSOAS_DA_DEMONSTRACAO, VISITANTE } from '@/lib/demonstracao/pessoas';
 import * as E from '@/lib/dominio/entradas';
+import { numeroCanonico } from '@/lib/dominio/numero';
 import { MODELOS } from '@/lib/dominio/modelos';
 import { env } from '@/lib/env';
 import { codigoDoErro, registro } from '@/lib/registro';
 import { resumo, tokenNovo } from '@/lib/seguranca/segredo';
+import { cabeNoPrazo } from './leitura-com-tempo';
 import { dentroDoLimite } from './limite';
 import { clienteDaPessoa, lerSessao } from './sessao';
 
@@ -43,7 +45,10 @@ export async function criar(v: z.input<typeof E.Criar>) {
     return { numero: await art.criarArtigo(ator, d.espacoId, d.titulo, MODELOS[d.modelo].corpo) };
   });
 }
-export async function gravar(v: z.input<typeof E.Gravar>) { return agir('gravar', E.Gravar, v, async (d, ator) => ({ revisao: await art.gravarRevisao(ator, d.numero, d.base, d) })); }
+export async function gravar(v: z.input<typeof E.Gravar>) { return agir('gravar', E.Gravar, v, async (d, ator) => {
+  if (!cabeNoPrazo(d.corpo)) throw new Recusado('Este texto demora demais para ser lido. Procure marcas de Markdown repetidas muitas vezes, como colchetes e asteriscos sem par, ou divida o artigo.');
+  return { revisao: await art.gravarRevisao(ator, d.numero, d.base, d) };
+}); }
 export async function publicar(v: z.input<typeof E.Publicar>) { return agir('publicar', E.Publicar, v, async (d, ator) => { await art.publicar(ator, d.numero, d.base, d.alcance, d.reverAte); }); }
 export async function restaurar(v: z.input<typeof E.Restaurar>) { return agir('restaurar', E.Restaurar, v, async (d, ator) => ({ revisao: await art.restaurar(ator, d.numero, d.base, d.revisao) })); }
 export async function arquivar(v: z.input<typeof E.Arquivar>) { return agir('arquivar', E.Arquivar, v, async (d, ator) => { await art.arquivar(ator, d.numero, d.arquivar); }); }
@@ -53,17 +58,21 @@ export async function vincular(v: z.input<typeof E.Vincular>) { return agir('vin
 export async function desvincular(v: z.input<typeof E.Desvincular>) { return agir('desvincular', E.Desvincular, v, async (d, ator) => { await art.desvincular(ator, d.numero, d.registro); }); }
 
 /** A revisão atual, para comparar quando alguém gravou antes. */
-export async function lerAtual(numero: string): Promise<{ revisao: number; titulo: string; corpo: string; autor: string | null } | null> {
+export async function lerAtual(numero: string): Promise<{ revisao: number; titulo: string; resumo: string; etiquetas: string[]; corpo: string; autor: string | null } | null> {
   const n = E.SoNumero.safeParse(numero);
   const { ator, eu } = await lerSessao();
   if (!n.success || !eu) return null;
   const a = await art.lerArtigo(ator, n.data, true).catch(() => null);
-  return a && a.edita ? { revisao: a.revisaoAtual, titulo: a.titulo, corpo: a.corpo, autor: a.autor } : null;
+  return a && a.edita ? { revisao: a.revisaoAtual, titulo: a.titulo, resumo: a.resumo, etiquetas: a.etiquetas, corpo: a.corpo, autor: a.autor } : null;
 }
 /** Para citar outro artigo enquanto escreve. */
 export async function acharArtigos(termo: string): Promise<{ numero: string; titulo: string }[]> {
   const { ator, eu } = await lerSessao();
   if (!eu || typeof termo !== 'string') return [];
+  // `[[kb-2` ou `[[0000002` já é o artigo.
+  const numero = numeroCanonico(/^\d+$/.test(termo.trim()) ? `kb-${termo.trim()}` : termo.trim());
+  const exato = numero ? await art.lerArtigo(ator, numero).catch(() => null) : null;
+  if (exato?.estado === 'publicado') return [{ numero: exato.numero, titulo: exato.titulo }];
   const { itens } = await art.listarArtigos(ator, { termo: termo.slice(0, 100), porPagina: 8 }).catch(() => ({ itens: [] }));
   return itens.map((i) => ({ numero: i.numero, titulo: i.titulo }));
 }

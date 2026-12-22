@@ -1,14 +1,16 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Comparacao } from '@/components/comparacao';
 import { Conteudo } from '@/components/conteudo';
 import { useRecado } from '@/components/moldura';
 import { Area, Botao, Dialogo, Faixa, Icone, Segmentos, Selecao, Texto } from '@/components/ui';
 import type { Alcance } from '@/lib/dados/artigos';
 import { lerEtiquetas } from '@/lib/dominio/etiquetas';
-import { lerMarkdown } from '@/lib/dominio/markdown/arvore';
+import { aninhaDemais, lerMarkdown, TAMANHO_MAXIMO } from '@/lib/dominio/markdown/arvore';
 import * as acoes from '@/lib/servidor/acoes';
+import { Comparacao, MudouNaFicha } from '@/components/comparacao';
+import { tentar } from '../tentar';
+import { useSaida } from './saida';
 import { enviarImagem, EditorVisual, type Visual } from './visual';
 
 export type ArtigoEmEdicao = { numero: string; titulo: string; resumo: string; corpo: string; etiquetas: string[]; revisaoAtual: number; revisaoPublicada: number | null; alcance: Alcance; permitePublico: boolean; reverAte: string | null };
@@ -37,24 +39,32 @@ export function Editar({ artigo: a, feedsm, hoje, reverPadrao }: { artigo: Artig
   const corpoAtual = () => (modo === 'visual' && visualMudou.current && visual.current ? visual.current.markdown() : texto);
   const sujo = situacao !== 'igual';
 
-  const gravar = async (sobre?: number): Promise<number | null> => {
-    if (situacao === 'gravando') return null;
+  const emCurso = useRef<Promise<number | null> | null>(null);
+  const gravar = (sobre?: number): Promise<number | null> => {
+    // Quem publica logo depois de gravar espera a gravação que já saiu.
+    if (emCurso.current) return emCurso.current;
+    const p = gravarAgora(sobre).finally(() => { emCurso.current = null; });
+    emCurso.current = p;
+    return p;
+  };
+  const gravarAgora = async (sobre?: number): Promise<number | null> => {
     if (situacao === 'igual' && sobre === undefined) return base;
     const corpo = corpoAtual();
     const v = versao.current;
     setSituacao('gravando'); setErro(null);
-    let r: Awaited<ReturnType<typeof acoes.gravar>>;
-    try { r = await acoes.gravar({ numero: a.numero, base: sobre ?? base, titulo: ficha.titulo, resumo: ficha.resumo, corpo, etiquetas: lerEtiquetas(ficha.etiquetas), comentario: ficha.comentario }); }
-    catch { r = { ok: false, erro: 'Sem conexão. Seu texto continua aqui: tente de novo.' }; }
+    const r = await tentar(acoes.gravar({ numero: a.numero, base: sobre ?? base, titulo: ficha.titulo, resumo: ficha.resumo, corpo, etiquetas: lerEtiquetas(ficha.etiquetas), comentario: ficha.comentario }));
     if (r.ok) { setBase(r.revisao); setConflito(null); setSituacao(versao.current === v ? 'igual' : 'mudou'); if (versao.current === v) setFicha((f) => ({ ...f, comentario: '' })); return r.revisao; }
     setSituacao('mudou');
-    if (r.conflito) { const atual = await acoes.lerAtual(a.numero); if (atual) { setConflito(atual); return null; } }
+    if (r.conflito) { const atual = await acoes.lerAtual(a.numero).catch(() => null); if (atual) { setConflito(atual); return null; } }
     setErro(r);
     return null;
   };
   const gravarEContar = async () => { const antes = base; const n = await gravar(); if (n !== null) avisar(n === antes ? 'Nada mudou desde a última gravação.' : publicada ? `Revisão ${n} gravada. Falta publicar.` : 'Rascunho gravado.'); };
   const trocarModo = (m: string) => {
     if (m === modo) return;
+    // O editor visual leria só um pedaço, e o resto se perderia.
+    if (m === 'visual' && (texto.length > TAMANHO_MAXIMO || aninhaDemais(texto))) { setErro({ erro: texto.length > TAMANHO_MAXIMO ? 'O artigo vai até 200 mil caracteres. Divida em dois para voltar ao Visual.' : 'Há listas ou citações dentro de outras em níveis demais. Diminua para voltar ao Visual.' }); return; }
+    setErro(null);
     if (m === 'markdown') setTexto(corpoAtual());
     visualMudou.current = false;
     setModo(m as 'visual');
@@ -67,17 +77,7 @@ export function Editar({ artigo: a, feedsm, hoje, reverPadrao }: { artigo: Artig
     document.addEventListener('keydown', f);
     return () => document.removeEventListener('keydown', f);
   }, []);
-  useEffect(() => {
-    if (!sujo) return;
-    const sair = (e: BeforeUnloadEvent) => e.preventDefault();
-    const clique = (e: MouseEvent) => {
-      const l = (e.target as HTMLElement).closest?.('a[href]');
-      if (!l || e.ctrlKey || e.metaKey || e.shiftKey || l.closest('.editor-caixa') || l.getAttribute('target') === '_blank') return;
-      if (!confirm('Há mudanças que você não gravou. Sair mesmo assim?')) { e.preventDefault(); e.stopPropagation(); }
-    };
-    addEventListener('beforeunload', sair); document.addEventListener('click', clique, true);
-    return () => { removeEventListener('beforeunload', sair); document.removeEventListener('click', clique, true); };
-  }, [sujo]);
+  useSaida(sujo);
 
   const de = (c: string) => (erro?.campo === c ? erro.erro : undefined);
   const campo = (c: keyof typeof ficha) => (v: string) => { setFicha((f) => ({ ...f, [c]: v })); mudar(); };
@@ -109,12 +109,13 @@ export function Editar({ artigo: a, feedsm, hoje, reverPadrao }: { artigo: Artig
         <Texto rotulo="O que mudou" ajuda="Vai para o histórico, junto com seu nome." maxLength={300} value={ficha.comentario} onValor={campo('comentario')} erro={de('comentario')} />
       </aside>
     </div>
-    {comparando !== null && conflito && <Dialogo titulo={`Da revisão ${conflito.revisao} para o seu texto`} aoFechar={() => setComparando(null)} largo><div className="cartao"><Comparacao antes={conflito.corpo} depois={comparando} /></div>
+    {comparando !== null && conflito && <Dialogo titulo={`Da revisão ${conflito.revisao} para o seu texto`} aoFechar={() => setComparando(null)} largo><MudouNaFicha antes={conflito} depois={{ titulo: ficha.titulo.trim(), resumo: ficha.resumo.trim(), etiquetas: lerEtiquetas(ficha.etiquetas) }} /><div className="cartao"><Comparacao antes={conflito.corpo} depois={comparando} /></div>
       <div className="botoes acoes"><Botao onClick={() => navigator.clipboard.writeText(comparando).then(() => avisar('Seu texto foi copiado.'), () => avisar('O navegador não deixou copiar.'))}>Copiar o meu texto</Botao><Botao tipo="primario" onClick={() => setComparando(null)}>Voltar a editar</Botao></div></Dialogo>}
     {publicando && <Publicar artigo={a} hoje={hoje} reverPadrao={reverPadrao} aoFechar={() => setPublicando(false)} publicar={async (alcance, reverAte) => {
+      await emCurso.current;
       const n = await gravar();
       if (n === null) return 'Não deu para gravar. Feche esta janela e veja o motivo no alto da página.';
-      const r = await acoes.publicar({ numero: a.numero, base: n, alcance, reverAte });
+      const r = await tentar(acoes.publicar({ numero: a.numero, base: n, alcance, reverAte }));
       if (!r.ok) return r.conflito ? 'O artigo mudou agora há pouco. Abra de novo e confira antes de publicar.' : r.erro;
       setPublicada(n); avisar('Publicado.'); router.push(`/artigos/${a.numero}`);
       return null;

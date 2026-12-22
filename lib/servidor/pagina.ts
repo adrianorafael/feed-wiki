@@ -16,7 +16,8 @@ export const paginaDe = (v: string | string[] | undefined): number => { const n 
  * a mesma resposta de artigo que não existe; sem conta, é convidado a entrar.
  */
 export const artigoDaPagina = cache(async (bruto: string, atual = false): Promise<{ a: Artigo; s: Awaited<ReturnType<typeof lerSessao>> }> => {
-  const numero = numeroCanonico(decodeURIComponent(bruto));
+  let numero: string | null = null;
+  try { numero = numeroCanonico(decodeURIComponent(bruto)); } catch { /* % solto no endereço: não existe */ }
   if (!numero) notFound();
   if (numero !== bruto) {
     const c = (await headers()).get('x-wiki-caminho') ?? `/artigos/${bruto}`;

@@ -5,7 +5,7 @@
  *
  * É o único leitor de Markdown: a página, a prévia e o editor usam o mesmo.
  */
-import type { BlockContent, Blockquote, Definition, DefinitionContent, Html, List, Nodes, Paragraph, Parents, Root, RootContent } from 'mdast';
+import type { BlockContent, Blockquote, Definition, DefinitionContent, Html, Nodes, Paragraph, Parents, Root, RootContent } from 'mdast';
 import { artigoDoLink, NUMEROS_NO_TEXTO } from '../numero';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { gfmAutolinkLiteralFromMarkdown, gfmAutolinkLiteralToMarkdown } from 'mdast-util-gfm-autolink-literal';
@@ -88,7 +88,18 @@ function comoAviso(q: Blockquote): Aviso | null {
   return { type: 'aviso', tipo: m[1] as TipoDeAviso, children: [...(primeiro ? [primeiro] : []), ...q.children.slice(1)] };
 }
 
-function organizar(n: Nodes, definicoes: Map<string, Definition>, nivel = 0): void {
+/** Cada referência copia o endereço da definição. Sem teto, muitas vezes um endereço longo vira gigabytes. */
+type Definicoes = { mapa: Map<string, Definition>; resta: number };
+const ENDERECO_MAXIMO = 2_000;
+function resolver(d: Definicoes, id: string): Definition | null {
+  const x = d.mapa.get(id);
+  const custo = x ? x.url.length + (x.title?.length ?? 0) : 0;
+  if (!x || custo > ENDERECO_MAXIMO || custo > d.resta) return null;
+  d.resta -= custo;
+  return x;
+}
+
+function organizar(n: Nodes, definicoes: Definicoes, nivel = 0): void {
   if (!ehPai(n)) return;
   if (nivel > PROFUNDIDADE_MAXIMA) { n.children = []; return; }
   if (n.type === 'root' || n.type === 'blockquote' || n.type === 'listItem') n.children = juntarDetalhes(n.children as RootContent[]) as never;
@@ -96,8 +107,8 @@ function organizar(n: Nodes, definicoes: Map<string, Definition>, nivel = 0): vo
     if (f.type === 'blockquote') return [comoAviso(f) ?? f];
     if (f.type === 'html' && /^<br\s*\/?>$/i.test(f.value)) return n.type === 'root' || n.type === 'blockquote' || n.type === 'listItem' ? [f] : [{ type: 'break' }];
     // Referência vira link comum: o editor não tem onde guardar a definição separada.
-    if (f.type === 'linkReference') { const d = definicoes.get(f.identifier); return d ? [{ type: 'link', url: d.url, title: d.title ?? null, children: f.children as never }] : f.children; }
-    if (f.type === 'imageReference') { const d = definicoes.get(f.identifier); return d ? [{ type: 'image', url: d.url, title: d.title ?? null, alt: f.alt ?? '' }] : []; }
+    if (f.type === 'linkReference') { const d = resolver(definicoes, f.identifier); return d ? [{ type: 'link', url: d.url, title: d.title ?? null, children: f.children as never }] : f.children; }
+    if (f.type === 'imageReference') { const d = resolver(definicoes, f.identifier); return d ? [{ type: 'image', url: d.url, title: d.title ?? null, alt: f.alt ?? '' }] : []; }
     if (f.type === 'definition') return [];
     return [f];
   }) as never;
@@ -118,16 +129,18 @@ export function lerMarkdown(texto: string): Root {
   });
   const definicoes = new Map<string, Definition>();
   colher(arvore, definicoes);
-  organizar(arvore, definicoes);
+  organizar(arvore, { mapa: definicoes, resta: Math.max(100_000, texto.length) });
   return arvore;
 }
 
 const cru = (value: string): Html => ({ type: 'html', value });
 /** Desfaz os nós desta casa em CommonMark comum. */
-function desorganizar<T extends Nodes>(n: T): T {
+function desorganizar<T extends Nodes>(n: T, naCelula = false): T {
   if (!ehPai(n)) return n;
   const filhos = (n.children as RootContent[]).flatMap((f): RootContent[] => {
-    const d = desorganizar(f);
+    // Numa célula, a quebra de linha só existe como `<br>`.
+    if (f.type === 'break' && naCelula) return [cru('<br>')];
+    const d = desorganizar(f, naCelula || f.type === 'tableCell');
     if (d.type === 'aviso') return [{ type: 'blockquote', children: [{ type: 'paragraph', children: [cru(`[!${d.tipo}]`)] }, ...d.children] } as Blockquote];
     if (d.type === 'detalhes') return [cru(`<details${d.aberto ? ' open' : ''}>\n<summary>${comEntidade(d.titulo.replace(/\s+/g, ' '))}</summary>`), ...(d.children as RootContent[]), cru('</details>')];
     return [d];
@@ -156,7 +169,7 @@ const BLOCOS = new Set(['root', 'blockquote', 'aviso', 'detalhes', 'list', 'list
 const ehBloco = (n: Nodes) => BLOCOS.has(n.type);
 
 export const endereco = (t: string): string => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
-export type Titulo = { id: string; nivel: number; texto: string };
+export type Titulo = { no: Nodes; id: string; nivel: number; texto: string };
 /** Títulos em ordem, com âncora única. O nível já é o da página, em que o h1 é o título do artigo. */
 export function titulosDe(arvore: Root): Titulo[] {
   const usados = new Map<string, number>();
@@ -167,13 +180,12 @@ export function titulosDe(arvore: Root): Titulo[] {
     const raiz = endereco(texto) || 'secao';
     const vez = usados.get(raiz) ?? 0;
     usados.set(raiz, vez + 1);
-    return [{ id: `s-${raiz}${vez ? `-${vez + 1}` : ''}`, nivel: Math.min(6, n.depth + base), texto }];
+    return [{ no: n, id: `s-${raiz}${vez ? `-${vez + 1}` : ''}`, nivel: Math.min(6, n.depth + base), texto }];
   });
 }
 /** Quanto descer os títulos do corpo: um, se o autor usou `#`. */
 export const nivelBase = (arvore: Root): number => (arvore.children.some((n) => n.type === 'heading' && n.depth === 1) ? 1 : 0);
 
-export type ListaDeTarefas = List;
 
 /** Endereço que pode virar link: site, e-mail, caminho deste site ou âncora. O resto fica como texto. */
 export function linkSeguro(url: string): string | null {

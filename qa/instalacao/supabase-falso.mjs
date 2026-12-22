@@ -24,7 +24,7 @@ export async function subirSupabase({ porta, sql }) {
   function assinar(u, sessao) {
     const agora = Math.floor(Date.now() / 1000);
     const { segundos, antigo } = de(u.email);
-    const base = `${b64(antigo ? { alg: 'HS256', typ: 'JWT' } : { alg: 'ES256', typ: 'JWT', kid })}.${b64({ iss: `http://localhost:${porta}/auth/v1`, sub: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, session_id: sessao, iat: agora, exp: agora + segundos })}`;
+    const base = `${b64(antigo ? { alg: 'HS256', typ: 'JWT' } : { alg: 'ES256', typ: 'JWT', kid })}.${b64({ iss: `http://localhost:${porta}/auth/v1`, sub: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, session_id: sessao, amr: [{ method: 'otp', timestamp: agora }], iat: agora, exp: agora + segundos })}`;
     return `${base}.${(antigo ? createHmac('sha256', segredoAntigo).update(base).digest() : sign('sha256', Buffer.from(base), { key: privateKey, dsaEncoding: 'ieee-p1363' })).toString('base64url')}`;
   }
   function lerToken(req) {

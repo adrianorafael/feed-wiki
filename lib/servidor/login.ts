@@ -46,3 +46,10 @@ export async function entrarComCodigo(brutoEmail: unknown, brutoCodigo: unknown,
   await d.desfazer();
   return volta(errado);
 }
+
+/**
+ * A sessão nasceu do código por e-mail. O mesmo projeto do Supabase pode aceitar
+ * senha ou outro login: quem criasse uma conta com o e-mail de outra pessoa
+ * entraria no lugar dela. O código prova que a caixa de e-mail é de quem entra.
+ */
+export const entrouPorCodigo = (amr: unknown): boolean => Array.isArray(amr) && amr.length > 0 && amr.every((x) => ['otp', 'token_refresh'].includes(typeof x === 'string' ? x : (x as { method?: string } | null)?.method ?? ''));

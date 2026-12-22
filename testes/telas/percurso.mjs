@@ -84,9 +84,9 @@ async function escrever() {
   if (fotos) await p.screenshot({ path: `${fotos}/editor.png` });
   // Imagem: envia, descreve e entra no texto.
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-  await p.locator('input[type=file]').setInputFiles({ name: 'tampa.png', mimeType: 'image/png', buffer: png });
-  await p.getByLabel('Descrição', { exact: true }).fill('Tampa aberta');
-  await p.getByRole('button', { name: 'Salvar' }).click();
+  await p.locator('input[type=file]').setInputFiles([{ name: 'tampa.png', mimeType: 'image/png', buffer: png }, { name: 'trava.png', mimeType: 'image/png', buffer: png }]);
+  await texto(p).locator('img[src]').nth(1).waitFor();
+  for (const d of ['Tampa aberta', 'Trava solta']) { await p.getByLabel('Descrição', { exact: true }).fill(d); await p.getByRole('button', { name: 'Salvar' }).click(); }
   await p.locator('input[type=file]').setInputFiles({ name: 'falsa.png', mimeType: 'image/png', buffer: Buffer.from('<svg onload=alert(1)>') });
   conferir(await ve(p, 'Use PNG, JPEG, GIF ou WebP.'), 'SVG disfarçado de PNG é recusado');
   falhas.splice(0, falhas.length, ...falhas.filter((f) => !f.includes('415')));
@@ -96,23 +96,37 @@ async function escrever() {
   conferir(await ve(p, /Revisão 2 gravada/), 'Ctrl S grava');
   await p.getByRole('button', { name: 'Markdown', exact: true }).click();
   const md = await p.getByLabel('Texto do artigo em Markdown').inputValue();
-  for (const t of ['1. Abra a tampa\n2. Tire o cartucho **vazio** com cuidado', '> [!WARNING]\n> Não toque no chip.', '[VPN não conecta: diagnóstico e correção](/artigos/KB-0000001) para acesso remoto.', '![Tampa aberta](/anexos/']) conferir(md.includes(t), `o Markdown tem ${JSON.stringify(t)}\n${md}`);
+  for (const t of ['1. Abra a tampa\n2. Tire o cartucho **vazio** com cuidado', '> [!WARNING]\n> Não toque no chip.', '[VPN não conecta: diagnóstico e correção](/artigos/KB-0000001) para acesso remoto.', '![Tampa aberta](/anexos/', '![Trava solta](/anexos/']) conferir(md.includes(t), `o Markdown tem ${JSON.stringify(t)}\n${md}`);
   await p.getByLabel('Texto do artigo em Markdown').fill(`${md}\n<script>alert(1)</script>\n\n[perigo](javascript:alert(1)) KB-0000006 KB-9999999 INC0001042\n`);
   await p.getByRole('button', { name: 'Mostrar prévia' }).click();
   conferir(await ve(p.locator('.lado-a-lado'), '<script>alert(1)</script>'), 'HTML aparece escrito na prévia');
   conferir(await p.locator('a[href^="javascript"]').count() === 0, 'link javascript não vira link');
   await p.getByRole('button', { name: 'Visual', exact: true }).click();
   conferir(await ve(texto(p), '<script>alert(1)</script>'), 'HTML volta ao visual como bloco próprio');
-  p.once('dialog', (d) => d.dismiss());
+  let perguntas = 0;
+  const ficar = (d) => { perguntas++; void d.dismiss(); };
+  p.on('dialog', ficar);
   await p.getByRole('link', { name: 'Ajuda' }).click();
-  conferir(p.url().endsWith('/editar'), 'sair com mudança pergunta antes');
+  conferir(p.url().endsWith('/editar') && perguntas === 1, 'sair por link com mudança pergunta antes');
+  await p.evaluate(() => history.back()); await p.waitForTimeout(600);
+  conferir(p.url().endsWith('/editar') && perguntas === 2 && await texto(p).count() === 1, `voltar no navegador pergunta antes (${perguntas})`);
+  await p.getByRole('searchbox', { name: 'Buscar na base' }).fill('vpn'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+  conferir(p.url().endsWith('/editar') && perguntas === 3, `buscar pergunta antes (${perguntas})`);
+  p.off('dialog', ficar);
+  // Sem rede: publicar avisa e deixa tentar de novo.
+  await p.context().setOffline(true);
+  await p.getByRole('button', { name: 'Publicar' }).click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Publicar' }).click();
+  conferir(await ve(p.getByRole('dialog'), /Não deu para gravar/), 'publicar sem rede avisa'); await p.keyboard.press('Escape');
+  await p.context().setOffline(false);
+  falhas.splice(0, falhas.length, ...falhas.filter((f) => !f.includes('ERR_INTERNET_DISCONNECTED')));
   await p.getByRole('button', { name: 'Publicar' }).click();
   await p.getByLabel('Quem lê').selectOption('contas');
   conferir(await p.getByLabel('Quem lê').locator('option').count() === 2, 'espaço sem público não oferece Público');
   await p.getByRole('dialog').getByRole('button', { name: 'Publicar' }).click();
   await p.waitForURL(new RegExp(`/artigos/${numero}$`));
-  await p.locator('.conteudo-artigo img').waitFor();
-  conferir(await p.locator('.conteudo-artigo img').evaluate((i) => i.complete && i.naturalWidth === 1), 'a imagem abre no artigo');
+  await p.locator('.conteudo-artigo img').first().waitFor();
+  conferir(await p.locator('.conteudo-artigo img').first().evaluate((i) => i.complete && i.naturalWidth === 1), 'a imagem abre no artigo');
   conferir(await p.locator('.conteudo-artigo a[href="https://feedsm.exemplo.com.br/registros/INC0001042"]').count() === 1, 'INC liga ao FeedSM');
   conferir(await p.locator('.conteudo-artigo a.falta').count() === 1, 'artigo inexistente é marcado');
   conferir((await p.getByText('acesso-remoto').count()) > 0, 'etiqueta normalizada');
@@ -132,6 +146,31 @@ async function escrever() {
   conferir(await clara.ir('/artigos/KB-0000001') === 404 && await clara.ir('/artigos/KB-9999999') === 404, 'restrito e inexistente respondem igual');
   await clara.ir('/auditoria'); conferir(new URL(clara.url()).pathname === '/', 'auditoria fechada para quem lê');
 
+  // O que só o editor vazio mostra. A aba se fecha sem gravar.
+  const e = await abrir('rafael');
+  await e.ir('/artigos/KB-0000006/editar');
+  const comMarkdown = async (t) => { await e.getByRole('button', { name: 'Markdown', exact: true }).click(); await e.getByLabel('Texto do artigo em Markdown').fill(t); await e.getByRole('button', { name: 'Visual', exact: true }).click(); };
+  const emMarkdown = async () => { await e.getByRole('button', { name: 'Markdown', exact: true }).click(); const v = await e.getByLabel('Texto do artigo em Markdown').inputValue(); await e.getByRole('button', { name: 'Visual', exact: true }).click(); return v; };
+  await comMarkdown(''); await texto(e).click();
+  await e.keyboard.type('- [ ] Ligar'); await e.keyboard.press('Enter'); await e.keyboard.type('Testar'); 
+  let v = await emMarkdown(); conferir(v === '- [ ] Ligar\n- [ ] Testar\n', `"- [ ] " vira tarefa: ${JSON.stringify(v)}`);
+  await comMarkdown(''); await texto(e).click(); await e.keyboard.type('Veja [[kb-1');
+  await e.getByRole('option', { name: /VPN não conecta/ }).waitFor(); await e.keyboard.press('Enter');
+  v = await emMarkdown(); conferir(v === 'Veja [VPN não conecta: diagnóstico e correção](/artigos/KB-0000001)\n', `[[ acha pelo número, sem espaço sobrando: ${JSON.stringify(v)}`);
+  await comMarkdown('![Foto](https://exemplo.com/x.png)\n\n| a | b |\n| :-- | --: |\n| um<br>dois | 2 |\n');
+  conferir(await ve(texto(e), 'Imagem: Foto'), 'imagem de fora não é carregada no editor');
+  await texto(e).locator('th').first().click(); await e.getByRole('button', { name: 'Tirar coluna' }).click();
+  v = await emMarkdown(); conferir(v.includes('| b |\n| -: |') && v.includes('![Foto](https://exemplo.com/x.png)'), `tirar coluna leva o alinhamento: ${JSON.stringify(v)}`);
+  await e.getByRole('button', { name: 'Markdown', exact: true }).click();
+  await e.getByLabel('Texto do artigo em Markdown').fill('a'.repeat(200_001)); await e.getByRole('button', { name: 'Visual', exact: true }).click();
+  conferir(await ve(e, /Divida em dois para voltar ao Visual/), 'texto grande demais não vai ao Visual, que o cortaria');
+  await e.getByLabel('Texto do artigo em Markdown').fill('*a_ '.repeat(49_000)); await e.getByRole('button', { name: 'Gravar', exact: true }).click();
+  await e.getByText(/demora demais para ser lido/).waitFor({ timeout: 20_000 }); conferir(true, 'texto que travaria o servidor é recusado ao gravar');
+  // Barra: uma parada de Tab, e setas dentro dela.
+  await comMarkdown('Texto'); await e.locator('.editor-barra select').first().focus(); await e.keyboard.press('ArrowRight');
+  conferir(await e.evaluate(() => document.activeElement?.tagName === 'BUTTON' && document.querySelectorAll('.editor-barra [tabindex="0"]').length === 1), 'setas andam na barra');
+  await e.context().close();
+
   // Duas pessoas no mesmo artigo.
   const marina = await abrir('marina');
   await Promise.all([p.ir(`/artigos/${numero}/editar`), marina.ir(`/artigos/${numero}/editar`)]);
@@ -140,7 +179,7 @@ async function escrever() {
   await p.getByLabel('Resumo').fill('Resumo do Rafael'); await p.keyboard.press('Control+s');
   conferir(await ve(p, /Marina Prado gravou a revisão/), 'a segunda é avisada');
   await p.getByRole('button', { name: 'Comparar' }).click();
-  conferir(await ve(p, 'Voltar a editar'), 'a comparação abre'); await p.getByRole('button', { name: 'Voltar a editar' }).click();
+  conferir(await ve(p.getByRole('dialog'), 'Resumo do Rafael'), 'a comparação mostra a ficha'); await p.getByRole('button', { name: 'Voltar a editar' }).click();
   await p.getByRole('button', { name: 'Gravar o meu por cima' }).click();
   conferir(await ve(p, 'O outro está no histórico.', { exact: false }), 'gravar por cima cria revisão');
 

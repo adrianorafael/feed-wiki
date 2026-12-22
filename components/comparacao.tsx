@@ -2,6 +2,15 @@
 import { comparar } from '@/lib/dominio/diferencas';
 import { plural } from '@/lib/formatos';
 
+type Ficha = { titulo: string; resumo: string; etiquetas: string[] };
+const NOMES = { titulo: 'Título', resumo: 'Resumo', etiquetas: 'Etiquetas' } as const;
+/** O que mudou fora do texto. Nada, se é tudo igual. */
+export function MudouNaFicha({ antes, depois }: { antes: Ficha; depois: Ficha }) {
+  const mudou = (['titulo', 'resumo', 'etiquetas'] as const).flatMap((k) => { const x = [antes[k]].flat().join(', '), y = [depois[k]].flat().join(', '); return x !== y ? [[k, x, y] as const] : []; });
+  if (!mudou.length) return null;
+  return <section className="cartao" aria-label="Mudanças na ficha"><header><h2 className="t-titulo-4">Ficha</h2></header><dl className="ficha p-4">{mudou.map(([k, x, y]) => <div key={k} className="contents"><dt>{NOMES[k]}</dt><dd>De <del>{x || 'vazio'}</del> para <ins>{y || 'vazio'}</ins></dd></div>)}</dl></section>;
+}
+
 export function Comparacao({ antes, depois }: { antes: string; depois: string }) {
   const d = comparar(antes, depois);
   if (!d) return <p className="sec p-4">As duas versões são grandes e diferentes demais para comparar aqui. Abra cada uma.</p>;

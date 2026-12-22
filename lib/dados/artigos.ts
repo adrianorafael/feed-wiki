@@ -28,7 +28,7 @@ export function listarArtigos(ator: Ator, f: Filtro = {}): Promise<Pagina<Cartao
       where a.estado = ${f.estado ?? 'publicado'}::text
         and (${termo}::text = '' or a.busca @@ q.q)
         and (${f.espaco ?? null}::text is null or e.endereco = ${f.espaco ?? null}::text)
-        and (${f.etiqueta ?? null}::text is null or a.etiquetas @> array[${f.etiqueta ?? null}::text])
+        and (${f.etiqueta ?? null}::text is null or exists (select 1 from unnest(a.etiquetas) as t(nome) where wiki.sem_acento(t.nome) = wiki.sem_acento(${f.etiqueta ?? null}::text)))
         and (${f.alcances ? JSON.stringify(f.alcances) : null}::text is null or ${f.alcances ? JSON.stringify(f.alcances) : null}::text::jsonb ? a.alcance)
       order by case when ${termo}::text = '' then 0 else ts_rank_cd(a.busca, q.q) end desc, coalesce(a.publicado_em, a.alterado_em) desc, a.id desc
       limit ${por + 1}::int offset ${pular}::int`;
@@ -49,7 +49,7 @@ export async function lerArtigo(ator: Ator, numero: string, rascunho = false): P
         a.rever_ate::text as "reverAte", coalesce(a.rever_ate < current_date, false) as vencido, a.revisao_atual as "revisaoAtual", a.revisao_publicada as "revisaoPublicada",
         a.revisao_publicada is not null and a.revisao_atual > a.revisao_publicada as pendente, r.corpo, r.numero as revisao, r.selo, null::text as autor
       from wiki.artigos a join wiki.espacos e on e.id = a.espaco_id
-        join wiki.revisoes r on r.artigo_id = a.id and r.numero = case when ${rascunho}::boolean then a.revisao_atual else coalesce(a.revisao_publicada, a.revisao_atual) end
+        join wiki.revisoes r on r.artigo_id = a.id and r.numero = case when ${rascunho && (p.edita || p.audita)}::boolean then a.revisao_atual else coalesce(a.revisao_publicada, a.revisao_atual) end
       where a.numero = ${numero}`;
     if (!a) return null;
     // Nome de quem escreveu aparece só para quem tem conta.
@@ -66,8 +66,8 @@ export async function titulosDosArtigos(ator: Ator, numeros: string[]): Promise<
 export const citamEste = (ator: Ator, numero: string) => comoAtor(ator, 'leitura', (tx) => tx<{ numero: string; titulo: string }>`
   select o.numero, o.titulo from wiki.referencias r join wiki.artigos d on d.id = r.destino_id join wiki.artigos o on o.id = r.origem_id where d.numero = ${numero} and o.estado = 'publicado' order by o.titulo limit 50`);
 
-export const listarRevisoes = (ator: Ator, numero: string) => comoAtor(ator, 'leitura', (tx) => tx<Omit<Revisao, 'corpo' | 'resumo' | 'etiquetas'> & { tamanho: number; publicadaEm: Date | null }>`
-  select r.numero, r.titulo, r.comentario, r.restaurada_de as "restauradaDe", p.nome as autor, r.criada_em as em, r.selo, r.selo_anterior as "seloAnterior", length(r.corpo) as tamanho,
+export const listarRevisoes = (ator: Ator, numero: string) => comoAtor(ator, 'leitura', (tx) => tx<Omit<Revisao, 'corpo' | 'resumo' | 'etiquetas'> & { publicadaEm: Date | null }>`
+  select r.numero, r.titulo, r.comentario, r.restaurada_de as "restauradaDe", p.nome as autor, r.criada_em as em, r.selo, r.selo_anterior as "seloAnterior",
     (select max(t.em) from wiki.trilha t where t.artigo_id = a.id and t.acao = 'artigo.publicado' and (t.detalhes ->> 'revisao')::int = r.numero) as "publicadaEm"
   from wiki.revisoes r join wiki.artigos a on a.id = r.artigo_id join wiki.pessoas p on p.id = r.autor_id where a.numero = ${numero} order by r.numero desc limit 500`);
 export const lerRevisao = (ator: Ator, numero: string, revisao: number) => comoAtor(ator, 'leitura', async (tx) => (await tx<Revisao>`
@@ -82,7 +82,7 @@ export const etiquetasEmUso = (ator: Ator, espaco: string | null = null) => como
 export const meuTrabalho = (ator: Ator) => comoAtor(ator, 'leitura', (tx) => tx<Cartao & { motivo: 'rascunho' | 'pendente' | 'rever' }>`
   select x.* from (
     select a.numero, coalesce(r.titulo, a.titulo) as titulo, a.resumo, a.etiquetas, a.estado, a.alcance, e.nome as espaco, e.endereco as "espacoEndereco", a.alterado_em as em, a.rever_ate::text as "reverAte", a.estado = 'publicado' and a.revisao_atual > a.revisao_publicada as pendente,
-      case when a.estado = 'rascunho' then 'rascunho' when a.revisao_atual > a.revisao_publicada then 'pendente' when a.rever_ate <= current_date + 14 then 'rever' end as motivo
+      case when a.estado = 'rascunho' then 'rascunho' when a.rever_ate < current_date then 'rever' when a.revisao_atual > a.revisao_publicada then 'pendente' when a.rever_ate <= current_date + 14 then 'rever' end as motivo
     from wiki.artigos a join wiki.espacos e on e.id = a.espaco_id left join wiki.revisoes r on r.artigo_id = a.id and r.numero = a.revisao_atual
     where a.estado <> 'arquivado' and wiki.edita(a.espaco_id)) x
   where x.motivo is not null order by x.em desc limit 200`);

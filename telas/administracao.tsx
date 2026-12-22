@@ -6,6 +6,7 @@ import type { AlcanceDaIntegracao, Espaco, Integracao, Membro, Papel, Pessoa } f
 import { enderecoDe } from '@/lib/dominio/etiquetas';
 import { plural } from '@/lib/formatos';
 import * as acoes from '@/lib/servidor/acoes';
+import { tentar } from './tentar';
 
 const PAPEIS: Opcao[] = [['pessoa', 'Pessoa'], ['auditor', 'Auditor'], ['administrador', 'Administrador']];
 const nomeDe = (l: readonly Opcao[], v: string) => l.find(([k]) => k === v)?.[1] ?? v;
@@ -16,7 +17,7 @@ function Formulario({ titulo, botao = 'Salvar', campos, enviar, aoFechar, childr
   const [fazendo, comecar] = useTransition();
   return (
     <Dialogo titulo={titulo} aoFechar={aoFechar}>
-      <form className="pilha" noValidate onSubmit={(e) => { e.preventDefault(); comecar(async () => { const r = await enviar(); if (!r.ok) setErro(r); }); }}>
+      <form className="pilha" noValidate onSubmit={(e) => { e.preventDefault(); comecar(async () => { const r = await tentar(enviar()); if (!r.ok) setErro(r); }); }}>
         {erro && !campos.includes(erro.campo ?? '') && <Faixa tom="critico" icone="erro"><span role="alert">{erro.erro}</span></Faixa>}
         {children((c) => (erro?.campo === c ? erro.erro : undefined))}
         <div className="botoes acoes"><Botao onClick={aoFechar}>Cancelar</Botao><Botao tipo="primario" type="submit" carregando={fazendo}>{botao}</Botao></div>
@@ -84,7 +85,7 @@ function Equipe({ espaco, membros, pessoas, aoFechar }: { espaco: Espaco; membro
   const [papel, setPapel] = useState<'leitor' | 'editor'>('editor');
   const [erro, setErro] = useState('');
   const [fazendo, comecar] = useTransition();
-  const mudar = (pessoaId: string, p: 'leitor' | 'editor' | null) => comecar(async () => { const r = await acoes.definirMembro({ espacoId: espaco.id, pessoaId, papel: p }); setErro(r.ok ? '' : r.erro); if (r.ok) setNova(''); });
+  const mudar = (pessoaId: string, p: 'leitor' | 'editor' | null) => comecar(async () => { const r = await tentar(acoes.definirMembro({ espacoId: espaco.id, pessoaId, papel: p })); setErro(r.ok ? '' : r.erro); if (r.ok) setNova(''); });
   const fora = pessoas.filter((p) => p.ativa && !membros.some((m) => m.id === p.id));
   const PAPEL: Opcao[] = [['editor', 'Edita'], ['leitor', 'Só lê']];
   return (

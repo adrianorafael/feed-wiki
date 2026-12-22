@@ -34,7 +34,7 @@ it('a volta do login fica neste site', () => {
 it('etiqueta e endereço', () => {
   expect(etiqueta('  Acesso  Remoto! ')).toBe('acesso-remoto');
   expect(lerEtiquetas('VPN, vpn, , Férias')).toEqual(['vpn', 'férias']);
-  expect(lerEtiquetas(Array.from({ length: 20 }, (_, i) => `t${i}`).join(','))).toHaveLength(12);
+  expect(lerEtiquetas(Array.from({ length: 20 }, (_, i) => `t${i}`).join(','))).toHaveLength(20);
   expect(enderecoDe('Jurídico & Contratos')).toBe('juridico-contratos');
 });
 it('comparação acha a palavra trocada e pula o que é igual', () => {

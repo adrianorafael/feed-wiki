@@ -62,8 +62,9 @@ function emBloco(n: RootContent): No[] {
     case 'table': {
       const colunas = Math.max(...n.children.map((l) => l.children.length));
       return [{
-        type: 'table', attrs: { alinhamento: Array.from({ length: colunas }, (_, i) => n.align?.[i] ?? null) },
-        content: n.children.map((l, i) => ({ type: 'tableRow', content: Array.from({ length: colunas }, (_, c) => ({ type: i === 0 ? 'tableHeader' : 'tableCell', content: [paragrafo(emLinha(l.children[c]?.children ?? []))] })) })),
+        // O alinhamento anda com a célula: tirar ou mover coluna não troca o das outras.
+        type: 'table',
+        content: n.children.map((l, i) => ({ type: 'tableRow', content: Array.from({ length: colunas }, (_, c) => ({ type: i === 0 ? 'tableHeader' : 'tableCell', attrs: { alinha: n.align?.[c] ?? null }, content: [paragrafo(emLinha(l.children[c]?.children ?? []))] })) })),
       }];
     }
     default: return [bruto(n)];
@@ -126,6 +127,9 @@ function linha(nos: readonly No[] | undefined): PhrasingContent[] {
   const l = agrupar(folhas(nos ?? []));
   // Quebra no fim do parágrafo não existe em Markdown.
   while (l.at(-1)?.type === 'break') l.pop();
+  // Nem espaço: sairia como `&#x20;`.
+  const fim = l.at(-1);
+  if (fim?.type === 'text') { fim.value = fim.value.trimEnd(); if (!fim.value) l.pop(); }
   return l;
 }
 
@@ -152,10 +156,10 @@ function blocos(nos: readonly No[] | undefined): BlockContent[] {
         }),
       } satisfies List];
       case 'table': {
-        const alinhamento = n.attrs?.alinhamento as ('left' | 'right' | 'center' | null)[] | undefined;
+        const alinha = c[0]?.content?.map((x) => (x.attrs?.alinha ?? null) as 'left' | 'right' | 'center' | null);
         const linhas = c.map((l): TableCell[] => (l.content ?? []).map((x) => ({ type: 'tableCell', children: (x.content ?? []).flatMap((p, i) => [...(i ? [{ type: 'text' as const, value: ' ' }] : []), ...linha(p.content)]) })));
         const colunas = Math.max(0, ...linhas.map((l) => l.length));
-        return colunas ? [{ type: 'table', align: Array.from({ length: colunas }, (_, i) => alinhamento?.[i] ?? null), children: linhas.map((l) => ({ type: 'tableRow', children: [...l, ...Array.from({ length: colunas - l.length }, (): TableCell => ({ type: 'tableCell', children: [] }))] })) }] : [];
+        return colunas ? [{ type: 'table', align: Array.from({ length: colunas }, (_, i) => alinha?.[i] ?? null), children: linhas.map((l) => ({ type: 'tableRow', children: [...l, ...Array.from({ length: colunas - l.length }, (): TableCell => ({ type: 'tableCell', children: [] }))] })) }] : [];
       }
       case 'bruto': return String(n.attrs?.markdown ?? '').trim() ? [{ type: 'html', value: String(n.attrs!.markdown).trimEnd() }] : [];
       case 'image': return [{ type: 'paragraph', children: linha([n]) }];

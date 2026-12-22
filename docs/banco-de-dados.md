@@ -49,6 +49,10 @@ Cada revisão guarda um selo: o SHA-256 do que ela diz mais o selo da anterior. 
 
 O selo não impede um dono do banco de refazer a corrente inteira. Contra isso, baixe o CSV da trilha de tempos em tempos e guarde fora do banco: ele leva o selo de cada revisão.
 
+## Busca
+
+`wiki.para_busca` tira acento e leva o plural ao singular, no texto e no que se procura. Quem mudar essa regra refaz a coluna `busca`, como a migração `*_correcoes.sql`.
+
 ## Erros das funções
 
 | Código | Significa |

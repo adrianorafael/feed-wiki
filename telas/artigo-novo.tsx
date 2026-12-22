@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { Botao, Faixa, Selecao, Texto, type Opcao } from '@/components/ui';
 import { MODELOS, type Modelo } from '@/lib/dominio/modelos';
 import { criar } from '@/lib/servidor/acoes';
+import { tentar } from './tentar';
 
 export function ArtigoNovo({ espacos, inicial }: { espacos: Opcao[]; inicial: string }) {
   const router = useRouter();
@@ -14,7 +15,7 @@ export function ArtigoNovo({ espacos, inicial }: { espacos: Opcao[]; inicial: st
   const [fazendo, comecar] = useTransition();
   const de = (c: string) => (erro?.campo === c ? erro.erro : undefined);
   return (
-    <form className="pilha texto-corrido" onSubmit={(e) => { e.preventDefault(); comecar(async () => { const r = await criar({ titulo, espacoId, modelo }); if (r.ok) router.push(`/artigos/${r.numero}/editar`); else setErro(r); }); }}>
+    <form className="pilha texto-corrido" onSubmit={(e) => { e.preventDefault(); comecar(async () => { const r = await tentar(criar({ titulo, espacoId, modelo })); if (r.ok) router.push(`/artigos/${r.numero}/editar`); else setErro(r); }); }}>
       {erro && !['titulo', 'espacoId'].includes(erro.campo ?? '') && <Faixa tom="critico" icone="erro"><span role="alert">{erro.erro}</span></Faixa>}
       <Texto rotulo="Título" ajuda="Escreva como a pessoa procuraria. Ex.: VPN não conecta." maxLength={200} autoFocus value={titulo} onValor={setTitulo} erro={de('titulo')} />
       <Selecao rotulo="Espaço" vazio="Escolha" opcoes={espacos} value={espacoId} onValor={setEspaco} erro={de('espacoId')} />

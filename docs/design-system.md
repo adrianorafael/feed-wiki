@@ -17,5 +17,5 @@ O Feed Wiki usa o design system do FeedSM. `app/feedsm.css` é cópia: cores, ti
 
 - O texto corrido é justificado, com hifenização. No editor, alinha à esquerda, para a linha não dançar ao digitar.
 - Cor nunca é o único sinal: aviso tem ícone e nome, comparação tem `+` e `-`.
-- Uma ação principal por tela.
+- Uma ação principal por área. "Escrever artigo", no topo, acompanha quem edita em toda tela.
 - A marca é o símbolo do FeedSM com o nome "Feed Wiki", como no Feed on-call.

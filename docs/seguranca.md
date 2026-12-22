@@ -14,6 +14,8 @@ Nível N3 do padrão: há nome e e-mail de pessoas, procedimento interno e trilh
 | Pedido forjado por outro site | Server Actions conferem a origem. O envio de imagem exige cabeçalho próprio | `app/anexos/route.ts` |
 | Descobrir quem tem conta | Mesma resposta para qualquer e-mail, e o envio vem depois | `lib/servidor/login.ts` |
 | Adivinhar código ou token | Limite por IP e por e-mail. Token de 256 bits | `lib/servidor/limite.ts` |
+| Entrar no lugar de outra pessoa por outro login do mesmo Supabase | Só vale sessão que nasceu do código por e-mail | `entrouPorCodigo` |
+| Texto feito para travar o servidor | Prazo para ler o Markdown ao gravar e ao abrir, teto para o que as referências copiam e orçamento para comparar | `lib/servidor/leitura-com-tempo.ts`, `arvore.ts`, `diferencas.ts` |
 | Mudar o histórico | Gatilhos e selo encadeado | [Banco de dados](banco-de-dados.md#histórico) |
 | Fórmula na planilha | Célula que começa com `=`, `+`, `-` ou `@` vira texto | `lib/dominio/trilha.ts` |
 
@@ -34,4 +36,6 @@ O registro do servidor leva o código do erro. Nunca e-mail, token nem texto de 
 
 - Quem edita publica sem aprovação de outra pessoa.
 - O cookie de sessão não é `HttpOnly`, por projeto do `@supabase/ssr`. A CSP é a barreira contra script.
+- Um editor mal-intencionado ainda ocupa o servidor por até 5 s a cada tentativa de gravar um texto feito para travar. A tentativa é recusada, e a leitura de um texto assim para em 10 s.
+- Sem proxy na frente, quem chama inventa o `X-Forwarded-For` e escapa do limite por IP. Na instalação própria, ponha um proxy que o reescreva.
 - Um dono do banco pode refazer a corrente de selos. O CSV guardado fora denuncia.

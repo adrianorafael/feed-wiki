@@ -45,6 +45,26 @@ Para quem não participou do desenvolvimento. Não conserte nada durante o teste
 | CT-09 | Numa instalação de verdade, crie o token e chame a API de outra máquina | A busca responde, e revogar derruba na hora |
 | CT-10 | Leia um artigo como Clara e como Visitante | Nada indica que existem artigos que a pessoa não pode ler |
 
+## Defeitos
+
+Achados antes da entrega por três revisões independentes: segurança, uso e requisitos. Todos os desta lista foram corrigidos. Têm teste automático, menos o link da prévia (DEF-003) e a tabela larga em 360 px (DEF-008).
+
+| ID | Severidade | O que era |
+| --- | --- | --- |
+| DEF-001 | Alta | Referências repetidas a um endereço longo derrubavam o servidor |
+| DEF-002 | Alta | Markdown feito para custar caro travava o servidor |
+| DEF-003 | Alta | Voltar, buscar e link da prévia descartavam o texto sem perguntar |
+| DEF-004 | Alta | Texto acima do limite era cortado ao passar para o Visual |
+| DEF-005 | Média | Comparar revisões de linhas longas travava o servidor |
+| DEF-006 | Média | O conflito escondia mudança de título, resumo e etiquetas |
+| DEF-007 | Média | A busca não ligava singular e plural |
+| DEF-008 | Média | Tabela: perdia a quebra de linha, trocava o alinhamento de coluna e vazava em 360 px |
+| DEF-009 | Média | Várias imagens: só a última pedia descrição. |
+| DEF-010 | Baixa | Corrida deixava artigo público em espaço que não aceita |
+| DEF-011 | Baixa | Leitor percebia que havia revisão por publicar |
+
+Em aberto, todos baixos: colar HTML descarta imagem de outro site sem avisar; colar uma lista dentro de uma célula parte a tabela; trocar de modo zera o desfazer.
+
 ## Execução
 
 | Data | Quem | Resultado |

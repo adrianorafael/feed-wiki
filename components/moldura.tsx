@@ -49,6 +49,15 @@ export function Moldura({ eu, demo, sair, trocarPessoa, children }: { eu: Eu | n
     document.addEventListener('keydown', tecla);
     return () => document.removeEventListener('keydown', tecla);
   }, []);
+  // No papel, sempre as cores claras.
+  useEffect(() => {
+    const h = document.documentElement;
+    let tema: string | undefined;
+    const antes = () => { tema = h.dataset.tema; h.dataset.tema = 'claro'; };
+    const depois = () => { if (tema) h.dataset.tema = tema; else delete h.dataset.tema; };
+    addEventListener('beforeprint', antes); addEventListener('afterprint', depois);
+    return () => { removeEventListener('beforeprint', antes); removeEventListener('afterprint', depois); };
+  }, []);
   useEffect(() => { if (!recado) return; const t = setTimeout(() => setRecado(null), 6_000); return () => clearTimeout(t); }, [recado]);
   useEffect(() => {
     if (!gaveta) return;

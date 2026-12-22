@@ -31,4 +31,5 @@ Next.js 16.5: a documentação certa é a do pacote, em `node_modules/next/dist/
 - PGlite e postgres.js tratam vetor e JSON de jeitos diferentes. Passe `${JSON.stringify(x)}::text::jsonb`.
 - O editor reordena marcas. `ORDEM`, em `lib/dominio/markdown/editor.ts`, fixa a volta.
 - O editor visual só reescreve o Markdown se alguém mexeu nele. Mantenha assim: abrir e gravar não pode mudar o texto.
+- Markdown de poucos KB pode levar minutos para ler. No servidor, leia só por `lerNoPrazo`, em `lib/servidor/leitura-com-tempo.ts`.
 - `KB0000001`, sem hífen, dentro de um texto é da base interna do FeedSM. Só no endereço ele vale como atalho.

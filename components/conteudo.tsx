@@ -11,7 +11,7 @@ import { Icone, type NomeDoIcone } from './ui';
 
 export const ICONE_DO_AVISO: Record<TipoDeAviso, NomeDoIcone> = { NOTE: 'info', TIP: 'dica', IMPORTANT: 'aviso', WARNING: 'atencao', CAUTION: 'perigo' };
 /** `titulos`: os citados que a pessoa pode ler. Nulo quando não se sabe, como na prévia. */
-type Contexto = { titulos: Record<string, string> | null; feedsm: string | null; base: number; ids: string[]; noLink?: boolean };
+type Contexto = { titulos: Record<string, string> | null; feedsm: string | null; base: number; ids: Map<Nodes, string>; noLink?: boolean };
 
 const ALINHA = { center: 'ao-centro', right: 'a-direita', left: undefined } as const;
 
@@ -37,7 +37,7 @@ function no(n: Nodes, c: Contexto): ReactNode {
     case 'root': return filhos(n, c);
     case 'text': return <Texto valor={n.value} c={c} />;
     case 'paragraph': return <p>{filhos(n, c)}</p>;
-    case 'heading': return createElement(`h${Math.min(6, n.depth + c.base)}`, { id: c.ids.shift() }, filhos(n, c));
+    case 'heading': return createElement(`h${Math.min(6, n.depth + c.base)}`, { id: c.ids.get(n) }, filhos(n, c));
     case 'strong': return <strong>{filhos(n, c)}</strong>;
     case 'emphasis': return <em>{filhos(n, c)}</em>;
     case 'delete': return <del>{filhos(n, c)}</del>;
@@ -87,5 +87,5 @@ function no(n: Nodes, c: Contexto): ReactNode {
 }
 
 export function Conteudo({ arvore, titulos, feedsm, className = '' }: { arvore: Root; titulos: Record<string, string> | null; feedsm: string | null; className?: string }) {
-  return <div className={`conteudo-artigo ${className}`}>{no(arvore, { titulos, feedsm, base: nivelBase(arvore), ids: titulosDe(arvore).map((t) => t.id) })}</div>;
+  return <div className={`conteudo-artigo ${className}`}>{no(arvore, { titulos, feedsm, base: nivelBase(arvore), ids: new Map(titulosDe(arvore).map((t) => [t.no, t.id])) })}</div>;
 }

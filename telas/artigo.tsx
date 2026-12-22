@@ -6,6 +6,7 @@ import { Botao, BotaoIcone, Dialogo, Faixa, Icone, Marcar, Menu, Selecao, Texto,
 import type { Avaliacoes, Estado, Vinculo } from '@/lib/dados/artigos';
 import { data, plural } from '@/lib/formatos';
 import * as acoes from '@/lib/servidor/acoes';
+import { tentar } from './tentar';
 
 export function AcoesDoArtigo({ numero, titulo, estado, edita, bastidor, espacos }: { numero: string; titulo: string; estado: Estado; edita: boolean; bastidor: boolean; espacos: Opcao[] }) {
   const router = useRouter();
@@ -14,7 +15,7 @@ export function AcoesDoArtigo({ numero, titulo, estado, edita, bastidor, espacos
   const [destino, setDestino] = useState('');
   const [erro, setErro] = useState('');
   const [fazendo, comecar] = useTransition();
-  const fazer = (f: () => Promise<acoes.Resposta>, feito: string) => comecar(async () => { const r = await f(); if (r.ok) { setAberto(null); avisar(feito); } else if (aberto) setErro(r.erro); else avisar(r.erro); });
+  const fazer = (f: () => Promise<acoes.Resposta>, feito: string) => comecar(async () => { const r = await tentar(f()); if (r.ok) { setAberto(null); avisar(feito); } else if (aberto) setErro(r.erro); else avisar(r.erro); });
   const abrir = (q: 'mover' | 'arquivar') => { setErro(''); setAberto(q); };
   return (<>
     <Menu rotulo="Mais ações do artigo">{(fechar) => (<>
@@ -47,7 +48,7 @@ export function Avaliar({ numero, avaliacoes: v, edita }: { numero: string; aval
   const [erro, setErro] = useState('');
   const [fazendo, comecar] = useTransition();
   const mandar = (ajudou: boolean, texto: string) => comecar(async () => {
-    const r = await acoes.avaliar({ numero, ajudou, comentario: texto });
+    const r = await tentar(acoes.avaliar({ numero, ajudou, comentario: texto }));
     if (!r.ok) { setErro(r.erro); return; }
     setErro(''); setComentando(!ajudou && !texto); if (texto) setComentario('');
     if (ajudou || texto) avisar('Obrigado. Quem edita o artigo vê sua resposta.');
@@ -78,10 +79,10 @@ export function Vinculos({ numero, vinculos, edita, feedsm }: { numero: string; 
       <div className="fila justify-between"><h2 className="t-titulo-4">Registros do FeedSM</h2>{edita && <BotaoIcone icone="novo" rotulo="Ligar a um registro" onClick={() => { setErro(''); setRegistro(''); setAberto(true); }} />}</div>
       {vinculos.length ? <ul className="pilha-p">{vinculos.map((v) => (
         <li key={v.registro} className="fila"><span className="min-w-0 flex-1"><span className="mono">{feedsm ? <a className="titulo-link" href={`${feedsm}/registros/${v.registro}`} rel="noreferrer">{v.registro}</a> : v.registro}</span> <span className="sec">{v.usado ? 'Resolveu com ele' : 'Consultado'}, {v.em}</span></span>
-          {edita && <BotaoIcone icone="fechar" rotulo={`Desligar de ${v.registro}`} disabled={fazendo} onClick={() => comecar(async () => { const r = await acoes.desvincular({ numero, registro: v.registro }); avisar(r.ok ? `Desligado de ${v.registro}.` : r.erro); })} />}</li>
+          {edita && <BotaoIcone icone="fechar" rotulo={`Desligar de ${v.registro}`} disabled={fazendo} onClick={() => comecar(async () => { const r = await tentar(acoes.desvincular({ numero, registro: v.registro })); avisar(r.ok ? `Desligado de ${v.registro}.` : r.erro); })} />}</li>
       ))}</ul> : <p className="sec">Nenhum chamado ligado a este artigo.</p>}
       {aberto && <Dialogo titulo="Ligar a um registro" aoFechar={() => setAberto(false)}>
-        <form className="pilha" onSubmit={(e) => { e.preventDefault(); comecar(async () => { const r = await acoes.vincular({ numero, registro, usado }); if (r.ok) { setAberto(false); avisar('Registro ligado.'); } else setErro(r.erro); }); }}>
+        <form className="pilha" onSubmit={(e) => { e.preventDefault(); comecar(async () => { const r = await tentar(acoes.vincular({ numero, registro, usado })); if (r.ok) { setAberto(false); avisar('Registro ligado.'); } else setErro(r.erro); }); }}>
           <Texto rotulo="Número do registro" placeholder="INC0001234" autoComplete="off" maxLength={20} value={registro} onValor={setRegistro} erro={erro || undefined} />
           <Marcar rotulo="O artigo foi usado na resolução" marcado={usado} onValor={setUsado} />
           <div className="botoes acoes"><Botao onClick={() => setAberto(false)}>Cancelar</Botao><Botao tipo="primario" type="submit" carregando={fazendo}>Ligar</Botao></div>

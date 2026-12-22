@@ -24,7 +24,7 @@ Abra http://localhost:3000. A demonstração usa pessoas fictícias, e a faixa d
 
 1. Crie um projeto no Supabase, ou use o do FeedSM, e aplique `supabase/migrations`, na ordem.
 2. Dê senha ao papel `wiki_app`, como explica [Banco de dados](docs/banco-de-dados.md#instalar).
-3. No Supabase, mude os e-mails "Magic Link" e "Confirm signup" para mostrar `{{ .Token }}`. O padrão manda só um link, e o app pede o código.
+3. No Supabase, mude os e-mails "Magic Link" e "Confirm signup" para mostrar `{{ .Token }}`. O padrão manda só um link, e o app pede o código. Deixe "Confirm email" ligado: é ele que prova de quem é o e-mail. O app só aceita sessão que nasceu do código, e recusa senha e outros logins do mesmo projeto.
 4. Copie `.env.example` para `.env.local`, preencha e use `FEEDWIKI_MODO=instalacao`.
 5. Crie o primeiro administrador: `node --env-file=.env.local scripts/primeiro-administrador.mjs "Nome" email`.
 6. Publique. Depois entre, crie um espaço, cadastre as pessoas e escolha quem edita.

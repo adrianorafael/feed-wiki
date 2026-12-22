@@ -19,4 +19,3 @@ export const MODELOS = {
   },
 } as const;
 export type Modelo = keyof typeof MODELOS;
-export const ehModelo = (v: unknown): v is Modelo => typeof v === 'string' && Object.hasOwn(MODELOS, v);

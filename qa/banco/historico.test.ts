@@ -84,3 +84,26 @@ it('entrada: conta com e-mail confirmado liga à pessoa, sem confirmação não'
   expect(await D.entrarPessoa(u!.id)).toMatchObject({ nome: 'Nova Pessoa', edita: false });
   expect(await recusa(dono`select wiki.criar_primeiro_administrador('Outro', 'outro@exemplo.com.br')`)).toBe('23505');
 });
+it('busca acha singular pelo plural, e o contrário, com ou sem acento', async () => {
+  const pares = [['instalação', 'instalações'], ['papel', 'papéis'], ['conexão', 'conexoes'], ['canal', 'canais'], ['ordem', 'ordens'], ['notebook', 'notebooks'], ['solicitacao', 'Solicitações']];
+  for (const [a, b] of pares) for (const [t, q] of [[a!, b!], [b!, a!]] as const) {
+    const [r] = await dono<{ v: boolean }[]>`select wiki.vetor(${t}, '{}', '', '') @@ wiki.consulta(${q}) as v`;
+    expect([t, q, r!.v]).toEqual([t, q, true]);
+  }
+  expect((await A.listarArtigos(quem('clara'), { termo: 'solicitações' })).itens.map((i) => i.numero)).toContain('KB-0000004');
+  expect((await A.listarArtigos(quem('clara'), { termo: 'solicitaç' })).itens.map((i) => i.numero)).toContain('KB-0000004');
+});
+it('fechar o espaço para o público e publicar ao mesmo tempo não deixa artigo público', async () => {
+  const [e] = await dono<{ id: string }[]>`select e.id from wiki.espacos e join wiki.artigos a on a.espaco_id = e.id where a.numero = 'KB-0000004'`;
+  const [a] = await dono<{ n: number }[]>`select revisao_atual as n from wiki.artigos where numero = 'KB-0000004'`;
+  await A.publicar(quem('livia'), 'KB-0000004', a!.n, 'equipe', null);
+  let publicar: Promise<string> | undefined;
+  await dono.begin(async (tx) => {
+    await tx`update wiki.espacos set permite_publico = false where id = ${e!.id}`;
+    publicar = recusa(A.publicar(quem('livia'), 'KB-0000004', a!.n, 'publico', null));
+    await new Promise((r) => setTimeout(r, 200));
+  });
+  expect(await publicar).not.toBe('passou');
+  const [d] = await dono<{ alcance: string }[]>`select alcance from wiki.artigos where numero = 'KB-0000004'`;
+  expect(d!.alcance).toBe('equipe');
+});

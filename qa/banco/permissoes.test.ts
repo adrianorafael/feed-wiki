@@ -25,7 +25,11 @@ describe('leitura', () => {
     expect(await lista(quem('rafael'), { estado: 'rascunho' })).toEqual([6]);
     expect(await lista(quem('otavio'), { estado: 'rascunho' })).toEqual([6]);
     // O KB-0000004 está publicado na 2 e tem a 3 por publicar.
-    for (const q of [VISITA, quem('clara'), quem('rafael')]) expect(await A.lerArtigo(q, 'KB-0000004', true)).toBeNull();
+    for (const q of [VISITA, quem('clara'), quem('rafael')]) {
+      const a = await A.lerArtigo(q, 'KB-0000004', true);
+      // Nem o texto, nem o aviso de que ele existe por outro caminho: recebe a publicada, como sempre.
+      expect(a).toMatchObject({ revisao: 2, edita: false });
+    }
     expect((await A.lerArtigo(quem('livia'), 'KB-0000004', true))?.revisao).toBe(3);
     expect((await A.lerArtigo(quem('clara'), 'KB-0000004'))?.revisao).toBe(2);
     expect((await A.lerArtigo(quem('clara'), 'KB-0000004'))?.corpo).toContain('5 dias úteis');

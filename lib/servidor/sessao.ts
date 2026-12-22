@@ -8,6 +8,7 @@ import type { Ator } from '@/lib/dados/conexao';
 import { COOKIE_DA_DEMONSTRACAO, pessoaDaDemonstracao } from '@/lib/demonstracao/pessoas';
 import { env, instalacao } from '@/lib/env';
 import { caminhoSeguro } from './caminho';
+import { entrouPorCodigo } from './login';
 
 export type Sessao = { ator: Ator; eu: Eu | null };
 const VISITA: Sessao = { ator: { tipo: 'visitante' }, eu: null };
@@ -31,7 +32,7 @@ export async function clienteDaPessoa() {
 export const lerSessao = cache(async (): Promise<Sessao> => {
   let usuarioId: string | undefined;
   if (env.modo === 'demonstracao') usuarioId = pessoaDaDemonstracao((await cookies()).get(COOKIE_DA_DEMONSTRACAO)?.value)?.usuarioId;
-  else usuarioId = (await (await clienteDaPessoa()).auth.getClaims()).data?.claims?.sub;
+  else { const c = (await (await clienteDaPessoa()).auth.getClaims()).data?.claims; if (entrouPorCodigo(c?.amr)) usuarioId = c?.sub; }
   const eu = usuarioId ? await entrarPessoa(usuarioId) : null;
   return eu && usuarioId ? { ator: { tipo: 'pessoa', usuarioId }, eu } : VISITA;
 });

@@ -128,7 +128,7 @@ describe('recursos desta casa', () => {
     expect(md).toBe('| a | b |\n| - | - |\n| x y | |\n');
   });
   it('títulos com âncora única e nível da página', () => {
-    expect(titulosDe(lerMarkdown('# Ação\n\n## Passo\n\n## Passo\n\n## !\n'))).toEqual([
+    expect(titulosDe(lerMarkdown('# Ação\n\n## Passo\n\n## Passo\n\n## !\n')).map(({ no, ...t }) => { expect(no.type).toBe('heading'); return t; })).toEqual([
       { id: 's-acao', nivel: 2, texto: 'Ação' }, { id: 's-passo', nivel: 3, texto: 'Passo' }, { id: 's-passo-2', nivel: 3, texto: 'Passo' }, { id: 's-secao', nivel: 3, texto: '!' }]);
   });
   it('texto hostil não prende o leitor', () => {
@@ -143,4 +143,14 @@ describe('recursos desta casa', () => {
     expect(aninhaDemais('- '.repeat(21))).toBe(true);
     expect(aninhaDemais('- a\n  - b\n    - c\n> > citação\n---\n* * *')).toBe(false);
   });
+});
+it('tirar a primeira coluna leva o alinhamento dela junto', () => {
+  const doc = paraEditor('| a | b | c |\n| :-- | --: | :-: |\n| 1 | 2 | 3 |\n');
+  for (const l of doc.content![0]!.content!) l.content!.shift();
+  expect(deEditor(doc)).toContain('| -: | :-: |');
+});
+it('quebra de linha em célula volta como <br>; espaço no fim some', () => {
+  const t = '| a |\n| - |\n| um<br>**dois**<br>três |\n';
+  expect(deEditor(paraEditor(t))).toBe(t);
+  expect(deEditor({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Veja ' }] }] })).toBe('Veja\n');
 });

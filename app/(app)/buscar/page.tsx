@@ -35,9 +35,8 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<P
       <CampoSimples rotulo="Assunto ou número" classe="busca" type="search" name="termo" maxLength={200} defaultValue={termo} />
       <SelecaoSimples rotulo="Espaço" name="espaco" vazio="Todos" defaultValue={espaco} opcoes={espacos.map((e) => [e.endereco, e.nome])} />
       {eu && <SelecaoSimples rotulo="Quem lê" name="alcance" vazio="Todos" defaultValue={alcance} opcoes={Object.entries(ALCANCES).map(([v, [n]]) => [v, n])} />}
-      {etiqueta && <input type="hidden" name="etiqueta" value={etiqueta} />}
+      <CampoSimples rotulo="Etiqueta" name="etiqueta" maxLength={40} defaultValue={etiqueta} />
     </Filtros>
-    {etiqueta && <p className="fila">Com a etiqueta <span className="chip" aria-current="true">{etiqueta}</span><Link className="link-texto" href={`/buscar${consulta({ ...filtro, etiqueta: undefined })}`}>Tirar</Link></p>}
     {r.itens.length ? <div className="cartao"><ul className="lista">{r.itens.map((a) => <Resultado key={a.numero} a={a} trecho={a.trecho}>{a.etiquetas.map((t) => <Link key={t} className="chip" href={`/buscar${consulta({ etiqueta: t })}`}>{t}</Link>)}</Resultado>)}</ul></div>
       : <Vazio icone="busca" titulo="Nenhum artigo encontrado"><p className="sec">Tente menos palavras ou outro nome para o assunto.</p>{!eu && <Link className="link-texto" href="/entrar?volta=/buscar">Entrar para buscar também nos artigos internos</Link>}</Vazio>}
     <Paginas pagina={pagina} temMais={r.temMais} endereco={(n) => `/buscar${consulta({ ...filtro, pagina: n })}`} />

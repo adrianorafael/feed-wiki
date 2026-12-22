@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Comparacao } from '@/components/comparacao';
+import { Comparacao, MudouNaFicha } from '@/components/comparacao';
 import { SelecaoSimples } from '@/components/campos';
 import { Conteudo } from '@/components/conteudo';
 import { Filtros } from '@/components/filtros';
@@ -29,8 +29,6 @@ export default async function Revisao({ params, searchParams }: Props) {
   const outra = com > 0 && com !== n ? await lerRevisao(s.ator, a.numero, com) : null;
   const ver = um(q.ver) === 'texto' || !outra ? 'texto' : 'mudancas';
   const { arvore, citados } = lerRevisaoEmArvore(r.selo, r.corpo);
-  const ficha = (['titulo', 'resumo', 'etiquetas'] as const).flatMap((k) => { const x = String(outra?.[k] ?? ''), y = String(r[k]); return outra && x !== y ? [[k, x, y] as const] : []; });
-  const NOME = { titulo: 'Título', resumo: 'Resumo', etiquetas: 'Etiquetas' };
   const base = `/artigos/${a.numero}/historico/${n}`;
   return (<>
     <Migalhas itens={[[`/artigos/${a.numero}`, a.numero], [`/artigos/${a.numero}/historico`, 'Histórico']]} atual={`Revisão ${n}`} />
@@ -39,9 +37,9 @@ export default async function Revisao({ params, searchParams }: Props) {
       {outra && <Link className="aba" href={`${base}?com=${com}`} aria-current={ver === 'mudancas' ? 'page' : undefined}>O que mudou</Link>}
       <Link className="aba" href={`${base}?ver=texto&com=${com}`} aria-current={ver === 'texto' ? 'page' : undefined}>O texto</Link>
     </nav>
+    {lista.length > 1 && (ver === 'mudancas' || !outra) && <Filtros acao={base} rotulo="Comparar" key={com}><SelecaoSimples rotulo="Comparar com" classe="!basis-80" name="com" vazio={n > 1 ? 'A anterior' : 'Escolha'} defaultValue={com ? String(com) : ''} opcoes={lista.filter((x) => x.numero !== n).map((x) => [String(x.numero), `Revisão ${x.numero}, ${dataHora(x.em)}`])} /></Filtros>}
     {ver === 'mudancas' ? (<>
-      <Filtros acao={base} rotulo="Comparar" key={com}><SelecaoSimples rotulo="Comparar com" classe="!basis-80" name="com" vazio="A anterior" defaultValue={String(com)} opcoes={lista.filter((x) => x.numero !== n).map((x) => [String(x.numero), `Revisão ${x.numero}, ${dataHora(x.em)}`])} /></Filtros>
-      {ficha.length > 0 && <div className="cartao"><header><h2 className="t-titulo-4">Ficha</h2></header><dl className="ficha p-4">{ficha.map(([k, x, y]) => <div key={k} className="contents"><dt>{NOME[k]}</dt><dd>De <del>{x || 'vazio'}</del> para <ins>{y || 'vazio'}</ins></dd></div>)}</dl></div>}
+      {outra && <MudouNaFicha antes={outra} depois={r} />}
       <div className="cartao"><header><h2 className="t-titulo-4">Texto, da revisão {com} para a {n}</h2></header><Comparacao antes={outra!.corpo} depois={r.corpo} /></div>
     </>) : <div className="texto-corrido"><Conteudo arvore={arvore} titulos={await titulosPara(s.ator, citados)} feedsm={env.feedsm} /></div>}
     <section className="cartao corpo pilha-p"><h2 className="t-titulo-4">Selo</h2><p className="sec texto-corrido">O selo resume tudo o que esta revisão diz e o selo da anterior. Mudar qualquer letra depois de gravada muda o selo, e a conferência da auditoria aponta.</p>

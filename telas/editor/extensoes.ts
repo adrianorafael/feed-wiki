@@ -1,5 +1,5 @@
 /** O que o editor visual sabe mostrar. Espelha lib/dominio/markdown/editor.ts: tipo novo aqui precisa existir lá. */
-import { Extension, Node, type NodeViewRendererProps, type Command } from '@tiptap/core';
+import { Extension, InputRule, Node, type NodeViewRendererProps, type Command } from '@tiptap/core';
 import Code from '@tiptap/extension-code';
 import CodeBlock from '@tiptap/extension-code-block';
 import Image from '@tiptap/extension-image';
@@ -79,8 +79,7 @@ const brutoEm = (name: 'bruto' | 'brutoEmLinha') => Node.create({
 
 // O TipTap escreve a largura em style, que a CSP barra.
 const Tabela = Table.extend({
-  addAttributes() { return { ...this.parent?.(), alinhamento: { default: null, rendered: false } }; },
-  renderHTML: () => ['table', {}, ['tbody', 0]],
+  renderHTML: () => ['div', { class: 'rolagem' }, ['table', {}, ['tbody', 0]]],
 }).configure({ resizable: false, View: null });
 
 /** Troca o bloco de lugar com o vizinho, dentro do mesmo pai. */
@@ -101,6 +100,27 @@ const MoverBloco = Extension.create({
   addKeyboardShortcuts() { return { 'Alt-Shift-ArrowUp': () => this.editor.commands.command(moverBloco(-1)), 'Alt-Shift-ArrowDown': () => this.editor.commands.command(moverBloco(1)) }; },
 });
 
+/** `- [ ] ` vira tarefa: o `- ` já fez a lista, e o resto a transforma. */
+const TarefaNaLista = Extension.create({
+  name: 'tarefaNaLista', priority: 1000,
+  addInputRules() {
+    return [new InputRule({
+      find: /^\[([ xX])\]\s$/,
+      handler: ({ range, match, chain, state }) => {
+        const { $from } = state.selection;
+        if ($from.node(-1)?.type.name !== 'listItem' || $from.node(-2)?.type.name !== 'bulletList') return null;
+        chain().deleteRange(range).toggleTaskList().updateAttributes('taskItem', { checked: match[1] !== ' ' }).run();
+      },
+    })];
+  },
+});
+
+const ALINHA: Record<string, string> = { center: 'ao-centro', right: 'a-direita' };
+const atributosDaCelula = () => ({
+  colspan: { default: 1 }, rowspan: { default: 1 }, colwidth: { default: null, rendered: false },
+  alinha: { default: null, parseHTML: () => null, renderHTML: (a: Record<string, unknown>) => (ALINHA[String(a.alinha)] ? { class: ALINHA[String(a.alinha)] } : {}) },
+});
+
 export const extensoes = () => [
   StarterKit.configure({
     code: false, codeBlock: false, underline: false, heading: { levels: [1, 2, 3, 4, 5, 6] }, dropcursor: { color: false, class: 'soltar-aqui' },
@@ -108,12 +128,16 @@ export const extensoes = () => [
   }),
   Code.extend({ excludes: '' }),
   CodeBlock.extend({ addAttributes() { return { ...this.parent?.(), meta: { default: null, rendered: false } }; } }),
-  Image.configure({ inline: true }).extend({ parseHTML: () => [{ tag: 'img[src^="/anexos/"]' }] }),
+  Image.configure({ inline: true }).extend({ parseHTML: () => [{ tag: 'img[src^="/anexos/"]' }],
+    // Imagem de fora vira o nome dela, como na leitura: carregá-la avisaria o outro site, e a CSP barra.
+    renderHTML: ({ node, HTMLAttributes }) => (String(node.attrs.src).startsWith('/anexos/') ? ['img', HTMLAttributes] : ['span', { class: 'cru', title: 'Imagem de outro site. Envie o arquivo para mostrar aqui.' }, `Imagem: ${String(node.attrs.alt || node.attrs.src)}`]),
+  }),
   TaskList.configure({ HTMLAttributes: { class: 'tarefas' } }),
+  TarefaNaLista,
   TaskItem.configure({ nested: true, a11y: { checkboxLabel: (n) => `Tarefa: ${n.textContent || 'sem texto'}` } }),
   Tabela, TableRow,
-  TableHeader.extend({ content: 'paragraph', addAttributes: () => ({ colspan: { default: 1 }, rowspan: { default: 1 }, colwidth: { default: null, rendered: false } }) }),
-  TableCell.extend({ content: 'paragraph', addAttributes: () => ({ colspan: { default: 1 }, rowspan: { default: 1 }, colwidth: { default: null, rendered: false } }) }),
+  TableHeader.extend({ content: 'paragraph', addAttributes: atributosDaCelula }),
+  TableCell.extend({ content: 'paragraph', addAttributes: atributosDaCelula }),
   Aviso, Detalhes, brutoEm('bruto'), brutoEm('brutoEmLinha'), MoverBloco,
   Placeholder.configure({ showOnlyCurrent: true, placeholder: ({ node }) => (node.type.name === 'heading' ? 'Título' : node.type.name === 'paragraph' ? 'Escreva, ou digite / para ver os blocos' : '') }),
 ];

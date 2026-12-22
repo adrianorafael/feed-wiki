@@ -26,3 +26,6 @@ it('registro só vira link com o FeedSM configurado', () => {
   expect(html('INC0001042')).not.toContain('<a');
   expect(html('INC0001042', {}, 'https://f.com')).toContain('href="https://f.com/registros/INC0001042"');
 });
+it('título dentro de citação não toma a âncora do seguinte', () => {
+  expect(html('## Alfa\n\n> ## Dentro\n\n## Beta')).toMatch(/<h2 id="s-alfa">Alfa<\/h2>.*<h2>Dentro<\/h2>.*<h2 id="s-beta">Beta<\/h2>/s);
+});

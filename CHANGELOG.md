@@ -11,7 +11,7 @@ Segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o [version
 - Citação entre artigos, "Citado por" e link para registro do FeedSM.
 - Espaços com leitores e editores, auditor e administrador.
 - Histórico com comparação, volta a uma revisão, selo encadeado e trilha em CSV.
-- Busca em português, sem diferenciar acento.
+- Busca em português, sem diferenciar acento nem plural.
 - API para buscar, ler e ligar artigo a registro.
 - Demonstração sem banco e instalação com Supabase.
 

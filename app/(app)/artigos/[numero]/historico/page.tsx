@@ -21,14 +21,15 @@ export default async function Historico({ params }: Props) {
     <div className="cartao tabela-caixa">
       <table className="tabela responsiva">
         <caption className="visualmente-oculto">Revisões do artigo, da mais nova para a mais antiga</caption>
-        <thead><tr><th scope="col">Revisão</th><th scope="col">Quando</th><th scope="col">Quem</th><th scope="col">O que mudou</th><th scope="col">Selo</th><th scope="col"><span className="visualmente-oculto">Ações</span></th></tr></thead>
+        <thead><tr><th scope="col">Revisão</th><th scope="col">Quando</th><th scope="col">Quem</th><th scope="col">O que mudou</th><th scope="col">Publicada</th><th scope="col">Selo</th><th scope="col"><span className="visualmente-oculto">Ações</span></th></tr></thead>
         <tbody>{revisoes.map((r) => (
           <tr key={r.numero}>
             <td data-r="Revisão"><span className="fila"><Link className="titulo-link" href={`/artigos/${a.numero}/historico/${r.numero}`}>{r.numero}<span className="visualmente-oculto">: ver o que mudou</span></Link>{r.numero === a.revisaoPublicada && <Etiqueta tom="sucesso" icone="ok">No ar</Etiqueta>}</span></td>
-            <td data-r="Quando"><time dateTime={r.em.toISOString()}>{dataHora(r.em)}</time></td>
+            <td data-r="Quando"><time className="whitespace-nowrap" dateTime={r.em.toISOString()}>{dataHora(r.em)}</time></td>
             <td data-r="Quem">{r.autor}</td>
             <td data-r="O que mudou"><span className="quebra">{r.restauradaDe ? `Voltou ao texto da revisão ${r.restauradaDe}` : r.comentario || <span className="sec">Sem comentário</span>}</span></td>
-            <td data-r="Selo"><span className="selo" title={r.selo}>{r.selo.slice(0, 12)}</span></td>
+            <td data-r="Publicada">{r.publicadaEm ? <time className="whitespace-nowrap" dateTime={r.publicadaEm.toISOString()}>{dataHora(r.publicadaEm)}</time> : <span className="sec">{bastidor ? 'Não foi' : 'Sim'}</span>}</td>
+            <td data-r="Selo"><span className="selo whitespace-nowrap" title={r.selo}>{r.selo.slice(0, 12)}</span></td>
             <td className="dir">{a.edita && a.estado !== 'arquivado' && r.numero !== a.revisaoAtual && <Restaurar numero={a.numero} base={a.revisaoAtual} revisao={r.numero} />}</td>
           </tr>))}</tbody>
       </table>

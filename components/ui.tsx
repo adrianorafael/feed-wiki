@@ -2,12 +2,12 @@
 /** Peças de interface. As classes base vêm do FeedSM (app/feedsm.css). */
 import Link from 'next/link';
 import {
-  Archive, ArrowDown, ArrowUp, BadgeCheck, Bold, BookOpen, CalendarClock, Check, ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Code, Copy, Download, Ellipsis, ExternalLink, FileText, Globe, Heading, Heading2, Heading3, Heading4, History, House, Image as ImageIcon, Info, Italic, LibraryBig, Lightbulb, Link2, List, ListChecks, ListCollapse, ListOrdered, ListTodo, LoaderCircle, Lock, LogIn, LogOut, Menu as IconeMenu, MessageSquareWarning, Minus, Moon, OctagonAlert, Pencil, Pilcrow, Plug, Plus, Quote, Redo2, RefreshCw, Search, Settings, ShieldCheck, SquareCode, Strikethrough, Table, ThumbsDown, ThumbsUp, Ticket, Trash2, TriangleAlert, Undo2, UserRound, Users, X, type LucideIcon,
+  Archive, ArrowDown, ArrowUp, BadgeCheck, Bold, BookOpen, CalendarClock, Check, ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Code, Copy, Download, Ellipsis, FileText, Globe, Heading, Heading2, Heading3, Heading4, History, House, Image as ImageIcon, Info, Italic, LibraryBig, Lightbulb, Link2, List, ListChecks, ListCollapse, ListOrdered, ListTodo, LoaderCircle, Lock, LogIn, LogOut, Menu as IconeMenu, MessageSquareWarning, Minus, Moon, OctagonAlert, Pencil, Pilcrow, Plug, Plus, Quote, Redo2, RefreshCw, Search, Settings, ShieldCheck, SquareCode, Strikethrough, Table, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Undo2, UserRound, Users, X, type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 
 const ICONES = {
-  agora: House, desce: ArrowDown, sobe: ArrowUp, livro: BookOpen, certo: Check, 'seta-baixo': ChevronDown, 'seta-direita': ChevronRight, erro: CircleAlert, ok: CircleCheck, ajuda: CircleHelp, copiar: Copy, mais: Ellipsis, fora: ExternalLink, info: Info, elo: Link2, girando: LoaderCircle, sair: LogOut, entrar: LogIn, menu: IconeMenu, lua: Moon, editar: Pencil, plugue: Plug, novo: Plus, recarregar: RefreshCw, busca: Search, ajustes: Settings, ticket: Ticket, lixo: Trash2, atencao: TriangleAlert, pessoa: UserRound, pessoas: Users, fechar: X, espacos: LibraryBig, historico: History, escudo: ShieldCheck, arquivo: Archive, baixar: Download, cadeado: Lock, conta: BadgeCheck, mundo: Globe, rascunho: FileText, trabalho: ListTodo, relogio: CalendarClock, sim: ThumbsUp, nao: ThumbsDown, negrito: Bold, italico: Italic, riscado: Strikethrough, codigo: Code, bloco: SquareCode, lista: List, numerada: ListOrdered, tarefas: ListChecks, citacao: Quote, regua: Minus, tabela: Table, imagem: ImageIcon, aviso: MessageSquareWarning, recolher: ListCollapse, titulo: Heading, h2: Heading2, h3: Heading3, h4: Heading4, paragrafo: Pilcrow, desfazer: Undo2, refazer: Redo2, dica: Lightbulb, perigo: OctagonAlert,
+  agora: House, desce: ArrowDown, sobe: ArrowUp, livro: BookOpen, certo: Check, 'seta-baixo': ChevronDown, 'seta-direita': ChevronRight, erro: CircleAlert, ok: CircleCheck, ajuda: CircleHelp, copiar: Copy, mais: Ellipsis, info: Info, elo: Link2, girando: LoaderCircle, sair: LogOut, entrar: LogIn, menu: IconeMenu, lua: Moon, editar: Pencil, plugue: Plug, novo: Plus, recarregar: RefreshCw, busca: Search, ajustes: Settings, lixo: Trash2, atencao: TriangleAlert, pessoa: UserRound, pessoas: Users, fechar: X, espacos: LibraryBig, historico: History, escudo: ShieldCheck, arquivo: Archive, baixar: Download, cadeado: Lock, conta: BadgeCheck, mundo: Globe, rascunho: FileText, trabalho: ListTodo, relogio: CalendarClock, sim: ThumbsUp, nao: ThumbsDown, negrito: Bold, italico: Italic, riscado: Strikethrough, codigo: Code, bloco: SquareCode, lista: List, numerada: ListOrdered, tarefas: ListChecks, citacao: Quote, regua: Minus, tabela: Table, imagem: ImageIcon, aviso: MessageSquareWarning, recolher: ListCollapse, titulo: Heading, h2: Heading2, h3: Heading3, h4: Heading4, paragrafo: Pilcrow, desfazer: Undo2, refazer: Redo2, dica: Lightbulb, perigo: OctagonAlert,
 } satisfies Record<string, LucideIcon>;
 export type NomeDoIcone = keyof typeof ICONES;
 
@@ -168,18 +168,6 @@ export function Migalhas({ itens, atual }: { itens: [string, string][]; atual: s
 }
 export function Cabecalho({ titulo, sub, children }: { titulo: string; sub?: ReactNode; children?: ReactNode }) {
   return <div className="topo"><div><h1 className="t-titulo-2" tabIndex={-1}>{titulo}</h1>{sub && <p className="sec">{sub}</p>}</div>{children && <div className="acoes">{children}</div>}</div>;
-}
-/** `children` é o conteúdo da aba atual. */
-export function Abas({ rotulo, abas, atual, onAba, children }: { rotulo: string; abas: readonly (readonly [string, string, number?])[]; atual: string; onAba: (v: string) => void; children: ReactNode }) {
-  const id = useId();
-  const ref = useRef<HTMLDivElement>(null);
-  const andar = (d: number) => { const i = (abas.findIndex(([v]) => v === atual) + d + abas.length) % abas.length; onAba(abas[i]![0]); (ref.current?.children[i] as HTMLElement | undefined)?.focus(); };
-  return (<>
-    <div className="abas" role="tablist" aria-label={rotulo} ref={ref} onKeyDown={(e) => { if (e.key === 'ArrowRight') andar(1); if (e.key === 'ArrowLeft') andar(-1); }}>
-      {abas.map(([v, t, n]) => <button key={v} type="button" role="tab" id={`${id}-${v}`} aria-controls={v === atual ? `${id}-painel` : undefined} aria-selected={v === atual} tabIndex={v === atual ? 0 : -1} className="aba" onClick={() => onAba(v)}>{t}{n !== undefined && <span className="contador">{n}</span>}</button>)}
-    </div>
-    <div className="painel" role="tabpanel" id={`${id}-painel`} aria-labelledby={`${id}-${atual}`}>{children}</div>
-  </>);
 }
 export function Codigo({ titulo, texto }: { titulo: string; texto: string }) {
   return <figure className="bloco-codigo"><figcaption><span className="t-rotulo-m">{titulo}</span><Copiar texto={texto} /></figcaption><pre tabIndex={0} aria-label={titulo}>{texto}</pre></figure>;

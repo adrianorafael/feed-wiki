@@ -67,7 +67,7 @@ Ninguém vira editor sozinho: o administrador cadastra a pessoa e dá a permiss�
 ### 6.1 Artigos (RF-A)
 
 - **RF-A01.** Todo artigo recebe um número `KB-` com sete dígitos na criação. O número nunca muda nem é reusado. O endereço é `/artigos/KB-0000001`. `kb-1`, `KB0000001` e `KB-1` levam ao endereço certo.
-- **RF-A02.** Criar pede título, espaço e, se quiser, um modelo: procedimento, como fazer, solução de problema ou política. O artigo nasce rascunho e só da equipe.
+- **RF-A02.** Criar pede título, espaço e, se quiser, um modelo: procedimento do time, orientação ao usuário, solução de problema ou política. O artigo nasce rascunho e só da equipe.
 - **RF-A03.** Situações: rascunho, publicado e arquivado. Artigo não é apagado. Arquivado sai da busca e pode voltar como rascunho.
 - **RF-A04.** Gravar cria uma revisão. Gravar sem mudança não cria. O leitor continua vendo a revisão publicada até alguém publicar a nova.
 - **RF-A05.** Se outra pessoa gravou antes, a gravação é recusada, o texto fica na tela e a pessoa vê o que mudou.
@@ -92,7 +92,7 @@ Ninguém vira editor sozinho: o administrador cadastra a pessoa e dá a permiss�
 
 - **RF-L01.** `[[` ou o menu "/" busca um artigo e insere um link comum de Markdown para `/artigos/KB-0000001`. O número escrito solto também vira link.
 - **RF-L02.** Link para artigo que não existe, ou que a pessoa não pode ler, aparece marcado. O texto é o mesmo nos dois casos, para não confirmar que existe.
-- **RF-L03.** "O que aponta para cá" lista os artigos publicados que citam este e que a pessoa pode ler.
+- **RF-L03.** "Citado por" lista os artigos publicados que citam este e que a pessoa pode ler.
 - **RF-L04.** Com o endereço do FeedSM configurado, `INC0001234` e os demais números viram link para `/registros/{numero}`.
 
 ### 6.4 Busca (RF-B)
