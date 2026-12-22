@@ -44,6 +44,7 @@ Para quem não participou do desenvolvimento. Não conserte nada durante o teste
 | CT-08 | Numa instalação de verdade, entre com o código do e-mail | O e-mail mostra o código, não um link |
 | CT-09 | Numa instalação de verdade, crie o token e chame a API de outra máquina | A busca responde, e revogar derruba na hora |
 | CT-10 | Leia um artigo como Clara e como Visitante | Nada indica que existem artigos que a pessoa não pode ler |
+| CT-11 | Na hospedagem escolhida, grave e abra um artigo com mais de 4 mil letras | Grava e abre formatado em poucos segundos |
 
 ## Defeitos
 
@@ -74,4 +75,4 @@ Em aberto, todos baixos: colar HTML descarta imagem de outro site sem avisar; co
 | Data | Quem | Resultado |
 | --- | --- | --- |
 | 2026-12-22 | Automação | Ver o [relatório de segurança](../docs/seguranca/2026-12-22-0.1.0.md) |
-| | Pessoa | Por executar: CT-01 a CT-10 |
+| | Pessoa | Por executar: CT-01 a CT-11 |
