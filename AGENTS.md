@@ -19,6 +19,7 @@ Next.js 16.5: a documentação certa é a do pacote, em `node_modules/next/dist/
 - Texto em português do Brasil, curto, sem travessão.
 - E-mail, token e texto de artigo nunca vão para registro ou erro.
 - Migração já publicada não se edita. Crie outra.
+- O Feed Wiki funciona sem o FeedSM. Não mude o FeedSM nem comece a integração sem pedido ([ADR 0004](docs/decisoes/0004-relacao-com-a-base-do-feedsm.md)).
 - Commit sem atribuição de IA. O hook confere.
 
 ## Antes de entregar

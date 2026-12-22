@@ -26,7 +26,7 @@ O FeedSM tem uma base de conhecimento interna (specs 0010 e 0029 de lá): artigo
 | Histórico | Versões publicadas | Toda gravação, com selo encadeado e trilha |
 | Ligação | Interna | API e vínculo pelo número do registro |
 
-**Decisão que cabe ao dono do produto:** qual das duas é a fonte oficial quando ambas estão ligadas. Até lá, o hífen separa as duas: `KB0000001` é do FeedSM e `KB-0000001` é daqui.
+**Decidido:** o Feed Wiki tem vida própria por enquanto, e o FeedSM vai mostrar os artigos daqui mais tarde, quando o dono do produto pedir ([ADR 0004](../docs/decisoes/0004-relacao-com-a-base-do-feedsm.md)). Até lá, o hífen separa as duas: `KB0000001` é do FeedSM e `KB-0000001` é daqui.
 
 ## 3. Referências de produto
 

@@ -73,4 +73,4 @@ Repetir atualiza. Aceita INC, REQ, RITM, SCTASK, PRB, PTASK, CHG e CTASK.
 
 ## No FeedSM
 
-O FeedSM ainda não chama esta API. A mudança do lado de lá é: buscar por `termo` na tela do registro, mostrar `itens` com o alcance e chamar `vinculos` quando o analista usar o artigo.
+O FeedSM ainda não chama esta API, e só passa a chamar quando o dono do produto pedir. A mudança do lado de lá será: buscar por `termo` na tela do registro, mostrar `itens` com o alcance e chamar `vinculos` quando o analista usar o artigo.
